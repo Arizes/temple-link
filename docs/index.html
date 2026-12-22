@@ -3,23 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="cover.png">
 <title>Temple Link · Fireboy & Watergirl</title>
-<link rel="stylesheet" href="game.css?v=20">
+<link rel="stylesheet" href="game.css?v=30">
 <script defer src="peer.js"></script>
-<script defer src="temple.js?v=20"></script>
+<script defer src="temple.js?v=30"></script>
 </head>
-<body>
+<body class="home">
 <main>
 <div id="stage" class="forest">
 <canvas width="1370" height="1050" tabindex="0" aria-label="Fireboy and Watergirl. Fireboy uses the arrow keys. Watergirl uses A W D."></canvas>
+<nav id="home" aria-label="Main menu">
+<h1>Forest Temple</h1>
+<button id="play" class="accent">Play locally</button>
+<button id="network">Online co-op</button>
+<button id="map">Select level</button>
+<div><button id="how">Controls</button><button id="options">Settings</button></div>
+</nav>
 <div class="hud">
 <button id="levels" title="Select a level"><span></span></button>
 <div id="score"><i></i><b id="red"></b><i></i><b id="blue"></b></div>
+<button id="quickRestart" title="Restart level (R)" aria-label="Restart level"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg></button>
 <button id="pause" title="Pause and settings (Esc)" aria-label="Pause and settings"><svg viewBox="0 0 24 24"><path d="M4 3h5v18H4zM15 3h5v18h-5z"/></svg></button>
 </div>
 <div id="remotePause" hidden>Paused by Fireboy</div>
 <div id="toast" hidden role="status"></div>
-<div id="win" hidden><div><span id="time"></span><h2>Temple cleared</h2><button id="next">Next temple</button></div></div>
+<div id="win" hidden><div><span id="time"></span><h2>Temple cleared</h2><button id="next">Next temple</button><button id="again">Replay</button><button id="finish">Main menu</button></div></div>
 <div id="touch"><div id="pad1"></div><div id="pad0"></div></div>
 </div>
 <div class="bar">
@@ -42,12 +51,12 @@
 <button class="accent" id="save">Back to game</button>
 </section>
 <section id="paused">
-<h2>Paused</h2>
+<h2>Paused</h2><p id="pauseInfo"></p>
 <button class="accent" id="continue">Resume</button>
 <button id="restart">Restart level</button>
 <button id="pick">Choose level</button>
 <button id="customize">Settings</button>
-<button id="match">Multiplayer</button>
+<button id="match">Multiplayer</button><button id="homeBtn">Main menu</button>
 </section>
 <section id="instructions">
 <div class="faces"><canvas id="face0" width="72" height="90"></canvas><canvas id="face1" width="72" height="90"></canvas></div>
@@ -56,11 +65,11 @@
 <p>Play together on one keyboard or move the two characters in turn. You can start immediately.</p>
 <p><strong class="tide">Watergirl</strong> moves with A and D and jumps with W. Walk through blue pools and collect blue crystals.</p>
 <p><strong class="fire">Fireboy</strong> moves with the arrows and jumps with ↑. Walk through lava and collect red crystals.</p>
-<p>Jump over green pools. In Forest Temple, cross the lever to move the yellow lift. Stand on a purple switch to lower the other lift for your partner. Push the crate below the high ledge and jump from it.</p>
-<p>Collect every crystal and stand together at your matching doors. In the other temples, hold a numbered plate until your partner crosses its gate. Use S or ? to drop through a ledge. Press R to restart.</p>
-<button id="resume" class="accent">Play locally</button>
+<p>Jump over green pools. In Forest Temple, walk left past the lever. Jump onto the yellow lift, then jump right. Stand on a purple switch to lower the other lift for your partner. Push the crate left of the high shelf. Jump from it for extra height.</p>
+<p>Collect every crystal and stand together at your matching doors. In the other temples, hold a numbered plate until your partner crosses its gate. Use S or &darr; to drop through a ledge. Press R to restart.</p>
+<button id="resume" class="accent">Back</button>
 </section>
-<section id="choose"><h2>Select temple</h2><div id="list"></div></section>
+<section id="choose"><h2>Select level</h2><div id="list"></div></section>
 <section id="lobby">
 <h2>Online co-op</h2>
 <p id="status" role="status"></p>
@@ -73,7 +82,7 @@
 <div id="waiting" hidden>
 <output></output>
 <button id="copy" hidden>Copy invite link</button>
-<button id="stay" class="accent">Keep playing while waiting</button>
+<button id="stay" class="accent">Play locally while waiting</button>
 </div>
 <button id="local">Two players on this device</button>
 </section>

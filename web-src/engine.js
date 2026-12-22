@@ -1,4 +1,4 @@
-const {forestLevel,forestStart,forestTick}=require('./forest.js')
+const {forestLevel,forestStart,forestTick,steering}=require('./forest.js')
 const levels=[forestLevel,
   {
     name:'The Old Garden',
@@ -47,7 +47,25 @@ function fresh(level=0){
   return {level,players:[0,1].map(i=>({x:90+i*92,y:610,vx:0,vy:0,facing:1,ground:true,grace:5,buffer:0,held:false})),
     gems:0,locks:0,pressed:0,ticks:0,deaths:0,won:false,reset:0}
 }
+function animate(p){
+  const moving=Math.abs(p.vx)
+  p.stride=((p.stride||0)+(p.ground?moving/60/16:0))%(Math.PI*2)
+  if(!p.ground)p.flight=true
+  if(p.ground&&p.flight){p.land=8;p.flight=false}
+  else p.land=Math.max(0,(p.land||0)-1)
+  const approach=(a,b,k)=>a+(b-a)*k
+  p.walk=approach(p.walk||0,p.ground?Math.min(1,moving/220):0,.32)
+  p.lean=approach(p.lean||0,p.vx/300,.26)
+  p.air=approach(p.air||0,p.ground?0:1,.4)
+  p.rise=approach(p.rise||0,p.ground?0:Math.max(-1,Math.min(1,-p.vy/330)),.28)
+}
+
 function simulate(s,inputs){
+  if(s.won)return
+  simulateStep(s,inputs)
+  for(const p of s.players)animate(p)
+}
+function simulateStep(s,inputs){
   if(s.level===0)return forestTick(s,inputs)
   if(s.won)return
   const l=levels[s.level]
@@ -68,17 +86,14 @@ function simulate(s,inputs){
   })
   for(let i=0;i<2;i++){
     const p=s.players[i],keys=inputs[i]
-    const dir=Number(!!(keys&4))-Number(!!(keys&1))
-    if(dir)p.facing=dir
-    p.vx+=Math.max(-53,Math.min(53,dir*300-p.vx))
-    if((keys&2)&&!p.held)p.buffer=7
-    p.held=!!(keys&2)
-    if(p.buffer>0&&p.grace>0){p.vy=-823;p.grace=p.buffer=0;p.ground=false}
-    if(p.buffer>0)p.buffer--
-    if(p.grace>0)p.grace--
-    if((keys&8)&&p.ground&&p.y<610){p.y+=2;p.vy=95;p.grace=0}
+    const drop=(keys&8)&&!p.dropHeld&&p.ground&&p.y<610
+    p.dropHeld=!!(keys&8)
+    if(steering(p,keys,300)){
+      p.vy=-823;p.ground=false
+    }else if(drop){p.y+=2;p.vy=95;p.grace=0;p.ground=false}
     const oldX=p.x,oldY=p.y
     p.x=Math.max(17,Math.min(1183,p.x+p.vx*step))
+    if(p.x===17||p.x===1183)p.vx=0
     p.vy=Math.min(1000,p.vy+(p.y<160?1030:1840)*step)
     p.y+=p.vy*step
     if(p.y<61){p.y=61;p.vy=0}

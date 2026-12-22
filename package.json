@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.cjs",
   "scripts": {
-    "test": "node --test tests/relay.test.cjs tests/forest.cjs tests/temples.cjs",
+    "test": "node --test tests/relay.test.cjs tests/forest.cjs tests/temples.cjs tests/movement.cjs tests/stress.cjs",
     "start": "node server.cjs",
     "build": "node build.cjs",
     "game": "node game-build.cjs"

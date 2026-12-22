@@ -47,7 +47,7 @@ function gate([x,y,gx,gy],idx,s){
   if(!up){box(gx-19,gy-h-9,38,26,'#3b3930',6);label(String(idx+1),gx,gy-h+11,17,color)}
 }
 const sheet=new Image()
-sheet.src='duo.png'
+
 const sprites=[
   {
     x:343,y:466,size:.244,
@@ -78,22 +78,38 @@ sheet.onload=()=>{
     piece(g,sp.head)
   }
 }
+sheet.src='duo.png'
 function spirit(p,i){
-  const {x,y,vx,ground,facing}=p,sp=sprites[i]
+  const {x,y,ground,facing}=p,sp=sprites[i]
   if(!sheet.naturalWidth)return
-  const run=ground?Math.min(1,Math.abs(vx)/280):0
-  const stride=ground?Math.sin(t*18)*run:.68
+  const still=prefs.still,walk=p.walk||0,air=p.air||0,rise=p.rise||0
+  const phase=p.stride||0,stride=Math.sin(phase)*walk
+  const idle=still?0:Math.sin(t*3.1+i*1.4)*(1-air)*(1-walk)
+  const land=still?0:Math.sin((p.land||0)*Math.PI/8)
+  const lean=(p.lean||0)*facing
+  const stepBob=still?0:Math.abs(stride)*6
   c.save();c.translate(x,y)
-  if(ground)oval(0,1,18,4,'#00101499')
-  halo(0,-40,65,hues[i]+'9e')
+  if(ground)oval(0,1,18,4,'#0007')
+  halo(0,-42,69,hues[i]+'a2')
   c.scale(facing*sp.size,sp.size)
   c.translate(-sp.x,-sp.y)
-  for(const [j,[a,b,path]] of sp.legs.entries())piece(c,path,a,b,(j?-1:1)*stride*.47)
-  c.translate(0,ground?-Math.abs(stride)*5:-2)
-  for(const [j,[a,b,path]] of sp.arms.entries())piece(c,path,a,b,(j?-1:1)*(ground?-stride*.52:-1.06))
+  for(const [j,[a,b,path]] of sp.legs.entries()){
+    const side=j?1:-1
+    c.save()
+    c.translate(0,-Math.max(0,Math.cos(phase)*side)*walk*11-air*(j?6:14)+land*2)
+    piece(c,path,a,b,side*(stride*.7+air*.47+rise*.25+land*.19)-rise*.18)
+    c.restore()
+  }
+  c.translate(lean*3,-stepBob-air*4+land*8+idle*2)
+  for(const [j,[a,b,path]] of sp.arms.entries()){
+    const side=j?1:-1
+    const sweep=air*.88-rise*.42
+    const swing=-stride*.71+side*(.075+idle*.06+sweep+land*.34)
+    piece(c,path,a,b,p.push?-.99+side*.21:swing)
+  }
   piece(c,sp.body)
-  c.translate(0,Math.sin(t*3+i)*3)
-  piece(c,sp.head,sp.x,sp.y-115,run*.045)
+  c.translate(lean*4,3*idle+5*land)
+  piece(c,sp.head,sp.x,sp.y-115,lean*.08-rise*.13+idle*.022+(p.push?.13:0))
   c.restore()
 }
 function paint(s){

@@ -13,10 +13,10 @@ function play(n,run){
         moves.push((i?'T':'C')+action)
         for(let k=0;k<360&&!s.won;k++){
           const d=x-p.x
-          const input=(Math.abs(d)>Math.max(2,Math.abs(p.vx)*.041)?(d<0?1:4):0)|(k?0:action<0?2:action===0?8:0)
+          const input=(Math.abs(d)>Math.max(2,Math.abs(p.vx)*Math.max(0,(Math.abs(p.vx)/22-1)/120))?(d<0?1:4):0)|(k?0:action<0?2:action===0?8:0)
           simulate(s,i?[0,input]:[input,0])
           if(s.reset)throw Error('Pool at '+p.x+','+p.y+' on '+moves.join(' '))
-          if(!p.vx&&Math.abs(d)<=3&&p.ground){if(process.env.TRACE)console.log(n,i,action,p.y);break}
+          if(!p.vx&&Math.abs(d)<=5&&p.ground){if(process.env.TRACE)console.log(n,i,action,p.y);break}
           if(k===359)throw Error('Blocked at '+p.x+','+p.y+' on '+moves.join(' '))
         }
       }

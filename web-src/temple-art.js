@@ -53,9 +53,19 @@ function forestPaint(s){
   c.save();c.translate(607,735);c.scale(s.lever?-1:1,1)
   c.drawImage(stone,596,683,45,54,-11,-52,45,54);c.restore()
   if(s.gems===255)for(const [x,y] of forestLevel.doors)halo(x,y-50,83,'#ffdc6188')
+  const solids=terrain(s)
   for(const [j,p] of s.players.entries()){
     c.save();if(s.reset)c.globalAlpha=s.reset/30
-    c.translate(p.x,p.y);c.scale(1.08,1.08);spirit({...p,x:0,y:0},j)
+    let room=110
+    for(const [,a,b,,bottom] of solids){
+      if(p.x<a||p.x>b)continue
+      const gap=p.y-bottom(p.x)
+      if(gap>0)room=Math.min(room,gap)
+    }
+    // The hair and flame can touch the stone without changing the collision body.
+    c.beginPath();c.rect(p.x-75,p.y-room,150,room+12);c.clip()
+    c.translate(p.x,p.y);c.scale(1.08,1.08)
+    spirit({...p,x:0,y:0},j)
     c.restore()
   }
   c.restore()
@@ -70,7 +80,11 @@ function brick(x,y,w,h){
   if(w>175&&y>250&&stone.naturalWidth)c.drawImage(stone,925,385,48,34,x+w*.2,y-29,43,30)
 }
 function jewel(x,y,i){
-  if(stone.naturalWidth)c.drawImage(stone,i?1080:651,i?171:96,58,51,x-24,y-19+Math.sin(x+t*2)*2,49,42)
+  if(!stone.naturalWidth)return
+  c.save();c.translate(x,y+Math.sin(x+t*2)*2)
+  c.beginPath();c.moveTo(-21,-5);c.lineTo(-13,-15);c.lineTo(13,-15);c.lineTo(21,-5);c.lineTo(0,19);c.closePath();c.clip()
+  c.drawImage(stone,i?1080:651,i?171:96,58,51,-24,-19,49,42)
+  c.restore()
 }
 function exitDoor(x,y,i,open){
   if(stone.naturalWidth)c.drawImage(stone,i?1508:1385,135,101,107,x-40,y-85,80,85)

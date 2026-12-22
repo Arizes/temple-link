@@ -5,85 +5,159 @@ const forestLevel={
   doors:[[1435,242],[1557,242]]
 }
 function forestStart(){
-  return {level:0,players:[1017,877].map(y=>({x:360,y,vx:0,vy:0,ground:true,facing:1,held:false,grace:6,buffer:0})),gems:0,locks:0,pressed:0,ticks:0,deaths:0,won:false,reset:0,lever:false,yellow:560,purple:456,crate:1082}
+  return {level:0,players:[1017,877].map((y,i)=>({x:360,on:i?"start":"base",y,vx:0,vy:0,ground:true,facing:1,held:false,grace:6,buffer:0})),gems:0,locks:0,pressed:0,ticks:0,deaths:0,won:false,reset:0,lever:false,yellow:560,purple:456,crate:1082}
 }
 function ramp(x,a,b,low,high){return low+(high-low)*Math.min(1,Math.max(0,(x-a)/(b-a)))}
 function upper(x){
   return x<1100?ramp(x,942,1011,420,347):x<1360?ramp(x,1210,1283,347,420):ramp(x,1433,1470,420,456)
 }
-function surfaces(s,x){
-  const a=[ramp(x,1400,1506,1017,909)]
-  if(x<=741)a.push(877)
-  if(x<1446)a.push(ramp(x,873,943,735,806))
-  a.push(x<447?s.yellow:ramp(x,975,1011,560,595))
-  a.push(x>=1470?s.purple:upper(x))
-  if(x>=647)a.push(ramp(x,766,835,171,242))
-  if(Math.abs(x-s.crate)<48)a.push(upper(s.crate)-68)
-  return a
+const HALF=14,HEIGHT=64
+const limit=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
+function steering(p,keys,speed=278){
+  const dir=Number(!!(keys&4))-Number(!!(keys&1))
+  if(dir)p.facing=dir
+  let change=p.ground?22:15
+  if(dir)change=p.vx*dir<0?23:p.ground?14:12
+  if(speed===300&&dir&&(!p.ground||(keys&2)))change=50
+  p.vx+=limit(dir*speed-p.vx,-change,change)
+  const jump=!!(keys&2)
+  if(jump&&!p.held)p.buffer=6
+  p.held=jump
+  if(p.grace>0&&p.buffer>0){
+    p.grace=p.buffer=0
+    return true
+  }
+  if(p.grace>0)p.grace--
+  if(p.buffer>0)p.buffer--
+  return false
+}
+function terrain(s){
+  const bridge=x=>ramp(x,873,943,735,806)
+  const middle=x=>ramp(x,975,1011,560,595)
+  const roof=x=>ramp(x,766,835,171,242)
+  return [
+    ['base',305,1615,x=>ramp(x,1400,1506,1017,909),()=>1080],
+    ['start',305,730,()=>877,()=>910],
+    ['bridge',305,1440,bridge,x=>bridge(x)+33],
+    ['middle',447,1615,middle,x=>middle(x)+33],
+    ['high',305,1470,upper,x=>upper(x)+33],
+    ['shelf',646,1615,roof,x=>x>696&&x<770?347:roof(x)+34],
+    ['yellow',305,447,()=>s.yellow,()=>s.yellow+33],
+    ['purple',1470,1615,()=>s.purple,()=>s.purple+33],
+    ['crate',s.crate-34,s.crate+34,()=>upper(s.crate)-68,()=>upper(s.crate)]
+  ]
+}
+function forestBody(s,p,key){
+  const oldX=p.x,oldY=p.y
+  const jumped=steering(p,key)
+  if(jumped){
+    // The crate gives the extra height needed to clear the shelf.
+    p.vy=p.on==='crate'?-640:-510
+    p.ground=false;p.on=null
+  }
+  p.push=false
+  let nx=limit(oldX+p.vx/60,321,1599)
+  if(nx!==oldX+p.vx/60)p.vx=0
+  if(oldY>242&&oldY<411){
+    if(oldX<=682&&nx>682){nx=682;p.vx=0}
+    if(oldX>=784&&nx<784){nx=784;p.vx=0}
+  }
+  if(p.on==='purple'&&s.purple<595&&s.purple>456&&nx<1484){
+    nx=Math.min(oldX+3,1484);p.vx=0
+  }
+  const dx=nx-oldX
+  const fromRight=dx<0
+  const overlaps=(a,b)=>nx+HALF>a&&nx-HALF<b
+  // Only enter a side face from outside it. Resting contacts cannot push a player across the wall.
+  for(const [id,left,right,top,bottom] of terrain(s)){
+    if(id===p.on||!overlaps(left,right))continue
+    if(id==='high'&&p.on==='purple'&&nx>=oldX)continue
+    const x=limit(nx,left,right)
+    if(oldY<=top(x)+.01||oldY-HEIGHT>=bottom(x)-.01)continue
+
+    if(fromRight?oldX-HALF<right-.01:oldX+HALF>left+.01)continue
+    if(id==='crate'&&p.ground&&dx&&p.on==='high'){
+      const target=limit(s.crate+(nx-s.crate+(fromRight?-48:48))*.59,485,1360)
+      const blocked=s.players.some(q=>q!==p&&(
+        (q.on==='crate'&&target>620&&target<850)||
+        (q.on!=='crate'&&q.y>upper(target)-68&&q.y<upper(target)+64&&Math.abs(q.x-target)<48&&Math.abs(q.x-target)<Math.abs(q.x-s.crate))
+      ))
+      const push=blocked?0:target-s.crate
+      for(const q of s.players)if(q.on==='crate'){
+        q.x+=push
+        q.y+=upper(target)-upper(s.crate)
+      }
+      s.crate+=push
+      nx=s.crate+(fromRight?48:-48)
+      p.push=true
+      if(!push)p.vx=0
+    }else{
+      nx=fromRight?right+HALF:left-HALF
+      p.vx=0
+    }
+  }
+  const parts=terrain(s)
+  const support=parts.find(([id,a,b])=>id===p.on&&overlaps(a,b))
+  const surface=([,a,b,top])=>top(limit(nx,a,b))
+  let y=oldY
+  if(p.ground&&support)y=surface(support)
+  if(p.ground&&s.purple===456&&["high","purple"].includes(p.on)&&nx>1440)y=upper(nx)
+  p.vy=Math.min(820,p.vy+1040/60)
+  let ny=y+p.vy/60
+  let land=null
+  for(const part of parts){
+    const [id,left,right,top,bottom]=part
+    if(!overlaps(left,right))continue
+    const x=limit(nx,left,right)
+    const floor=top(x),prior=top(limit(oldX,left,right))
+    // The thick shelf has a narrow passage underneath it. Sample its corners too.
+    const ceiling=Math.max(bottom(x),bottom(limit(nx-HALF,left,right)),bottom(limit(nx+HALF,left,right)))+HEIGHT
+    const prevBottom=Math.max(bottom(limit(oldX,left,right)),bottom(limit(oldX-HALF,left,right)),bottom(limit(oldX+HALF,left,right)))+HEIGHT
+    if(oldY>=Math.min(ceiling,prevBottom)-.01&&ny<ceiling){
+      ny=ceiling;p.vy=Math.max(0,p.vy)
+    }
+    if(p.vy>=0&&(y<=floor+.001||oldY<=prior+.001)&&ny>=floor){
+      ny=floor;land=id
+    }
+  }
+  if(ny<128){ny=128;p.vy=0}
+  p.x=nx;p.y=ny;p.on=land;p.ground=!!land
+  if(land){p.vy=0;p.grace=5}
+  if(land==='bridge'&&Math.abs(nx-610)<32&&Math.abs(oldX-610)>=32)s.lever=nx<oldX
 }
 function forestTick(s,inputs){
   if(s.won)return
   if(s.reset>0){
     if(!--s.reset){
       const old=s.players
-      s.players=forestStart().players
+      const {ticks,deaths,gems}=s
+      Object.assign(s,forestStart(),{ticks,deaths,gems})
       s.players.forEach((p,i)=>p.held=old[i].held)
     }
     return
   }
   if(s.ticks||inputs.some(Boolean))s.ticks++
-  const people=s.players
-  const button=(x,y)=>people.some(p=>p.ground&&Math.abs(p.x-x)<46&&Math.abs(p.y-y)<5)
-  s.pressed=(button(658,560)?1:0)|(button(1371,420)?2:0)
-  const lift=(key,goal,left,right)=>{
-    const delta=Math.max(-3,Math.min(3,goal-s[key]))
-    for(const p of people)if(p.x>=left&&p.x<right&&p.ground&&p.y===s[key])p.y+=delta
-    s[key]+=delta
-  }
-  lift('yellow',s.lever?735:560,305,447)
-  lift('purple',s.pressed?595:456,1470,1615)
-  for(let i=0;i<2;i++){
-    const p=people[i],key=inputs[i]
-    const dir=Number(!!(key&4))-Number(!!(key&1))
-    if(dir)p.facing=dir
-    p.vx+=Math.max(-66,Math.min(66,dir*370-p.vx))
-    if(key&2&&!p.held)p.buffer=7
-    p.held=!!(key&2)
-    const floor=p.ground
-    if(p.buffer>0&&p.grace>0){p.vy=-872;p.grace=p.buffer=0;p.ground=false}
-    if(p.grace>0)p.grace--
-    if(p.buffer>0)p.buffer--
-    const oldY=p.y,oldX=p.x
-    let nx=Math.min(1588,Math.max(330,p.x+p.vx/60))
-    if(p.y>=340&&p.y<=458&&p.y>upper(s.crate)-55&&Math.abs(nx-s.crate)<49){
-      const side=oldX<s.crate?-1:1
-      if(p.ground)s.crate=Math.min(1395,Math.max(482,s.crate+p.vx/90))
-      nx=s.crate+49*side
-    }
-    if(p.y>246&&p.y<404 && p.y-79<346 && oldX<677&&nx>677)nx=677
-    if(p.y>246&&p.y<404 && p.y-79<346 && oldX>793&&nx<793)nx=793
-    if(oldY>599&&oldY<759&&oldX<447&&nx>=447&&oldY<726)nx=446
-    if(oldY>460&&oldY<581&&oldX>=1470&&nx<1470)nx=1470
-    p.x=nx
-    p.vy=Math.min(1100,p.vy+1870/60)
-    p.y+=p.vy/60
-    if(oldY>838&&oldX<1444&&nx<1444&&nx>744){
-      const ceiling=ramp(nx,873,943,735,806)+112
-      if(p.y<ceiling&&oldY>=ceiling-8){p.y=ceiling;p.vy=Math.min(0,p.vy)}
-    }
-    if(oldY>635&&oldY<=807&&oldX>445&&nx>445&&nx<1450){
-      const ceiling=ramp(nx,975,1011,560,595)+113
-      if(p.y<ceiling&&oldY>=ceiling-8){p.y=ceiling;p.vy=Math.min(0,p.vy)}
-    }
-    if(oldY>=460&&oldY<=595&&nx>447&&nx<1470&&oldY>=upper(nx)+108&&p.y<upper(nx)+108){p.y=upper(nx)+108;p.vy=0} if(nx>647&&oldY>=316&&p.y<316&&oldX>647){p.y=316;p.vy=0} if(p.y<122){p.y=122;p.vy=0}
-    p.ground=false
-    for(const y of surfaces(s,nx)){
-      if(p.vy>=0&&oldY<=(y+(floor?8:0))&&p.y>=(y-(floor?8:0))){
-        p.y=y;p.vy=0;p.ground=true;p.grace=6
+  const button=(x,on)=>s.players.some(p=>p.on===on&&Math.abs(p.x-x)<44)
+  s.pressed=(button(658,'middle')?1:0)|(button(1371,'high')?2:0)
+  for(const [id,goal] of [['yellow',s.lever?675:560],['purple',s.pressed?595:456]]){
+    let delta=limit(goal-s[id],-3,3)
+    const left=id==='yellow'?305:1470,right=id==='yellow'?447:1615
+    for(const p of s.players){
+      if(p.on===id){
+        if(id==='purple'&&p.x<1484&&s.purple>=553&&delta<0)delta=Math.max(delta,553-s.purple)
+        continue
       }
+      if(p.x+HALF<=left||p.x-HALF>=right)continue
+      if(p.y>=s[id]+HEIGHT+33&&delta>0)delta=Math.min(delta,p.y-HEIGHT-33-s[id])
+      if(p.y<=s[id]&&delta<0)delta=Math.max(delta,p.y-s[id])
     }
-    if(p.ground&&p.y===735&&Math.abs(p.x-610)<37&&Math.abs(oldX-610)>=37)s.lever=!s.lever
-    const pool=(x,w,y)=>p.ground&&Math.abs(p.y-y)<4&&nx>x&&nx<x+w
+    for(const p of s.players)if(p.on===id)p.y+=delta
+    s[id]+=delta
+  }
+  for(let i=0;i<2;i++){
+    const p=s.players[i]
+    forestBody(s,p,inputs[i])
+    const pool=(x,w,y)=>p.ground&&Math.abs(p.y-y)<4&&p.x>x&&p.x<x+w
     if(pool(1131,147,806)||(i===1&&pool(918,153,1017))||(i===0&&pool(1194,147,1017))){
       s.deaths++;s.reset=30;return
     }
@@ -91,7 +165,6 @@ function forestTick(s,inputs){
       if(type===i&&Math.hypot(p.x-x,p.y-44-y)<47)s.gems|=1<<j
     })
   }
-  s.won=s.gems===255&&people.every((p,i)=>Math.abs(p.x-forestLevel.doors[i][0])<37&&p.y===242)
+  s.won=s.gems===255&&s.players.every((p,i)=>Math.abs(p.x-forestLevel.doors[i][0])<37&&p.on==='shelf')
 }
-
-if(typeof module!=='undefined')module.exports={forestLevel,forestStart,forestTick}
+if(typeof module!=='undefined')module.exports={forestLevel,forestStart,forestTick,steering,terrain}
