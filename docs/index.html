@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Temple Link · Forest Temple</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=11">
 <script defer src="peer.js"></script>
-<script defer src="play.js"></script>
+<script defer src="play.js?v=11"></script>
 </head>
 <body>
 <header>
@@ -19,8 +19,8 @@
       <div class="mark"><i></i><i></i></div>
       <div class="series">Fireboy &amp; Watergirl</div>
       <h2>Forest Temple</h2>
-      <a id="play" href="https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M3 1L17 9 3 17Z"/></svg>Play on Coolmath ?</a>
-      <p>Two players ? One keyboard</p>
+      <a id="play" href="https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M3 1L17 9 3 17Z"/></svg>Play on Coolmath &#8599;</a>
+      <p>Two players &middot; One keyboard</p>
     </div>
     <video hidden id="remote" autoplay muted playsinline></video>
   </div>
@@ -30,7 +30,7 @@
     <button hidden id="full" title="Fullscreen" aria-label="Fullscreen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
   </div>
 </main>
-<footer><span>Fireboy and Watergirl 1 · Forest Temple</span><a href="https://github.com/Arizes/temple-link" target="_blank" rel="noopener">GitHub ?</a></footer>
+<footer><span>Fireboy and Watergirl 1 · Forest Temple</span><a href="https://github.com/Arizes/temple-link" target="_blank" rel="noopener">GitHub &#8599;</a></footer>
 <dialog id="onlineDialog">
   <form method="dialog"><button id="close" aria-label="Close">×</button></form>
   <h2>Online co-op</h2>
@@ -39,14 +39,14 @@
     <button id="search">Find a host</button>
     <form id="enter"><input id="code" aria-label="Room code" maxlength="8" minlength="8" placeholder="Room code" required autocomplete="off"><button>Join</button></form>
     <details><summary>Host a game</summary>
-    <p>On desktop Chrome or Edge, extract the <a href="Temple-Link-Host.zip">host extension</a>. Open Extensions, turn on Developer mode, then select Load unpacked and choose the extracted folder.</p>
+    <p>On desktop Chrome or Edge, extract the <a href="Temple-Link-Host.zip?v=11">host extension</a>. Open Extensions, turn on Developer mode, then select Load unpacked and choose the extracted folder.</p>
     <p>Open <a href="https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple" target="_blank" rel="noopener">Forest Temple on Coolmath</a>. In Temple Link, select “Host online” to queue or “Invite a friend” to get a room code. No server setup needed.</p></details>
     <small>Online play uses PeerJS. A direct connection can reveal your IP address to your partner. Only the game picture and movement keys are shared.</small>
   </div>
   <button id="cancel" hidden>Cancel search</button>
 </dialog>
 <dialog id="instructions">
-  <form method="dialog"><button class="dismiss" aria-label="Close">?</button></form>
+  <form method="dialog"><button class="dismiss" aria-label="Close">&times;</button></form>
   <h2>How to play</h2>
   <p>Choose Play on Coolmath to open the game in a new tab. Press Play and select the glowing gem at the bottom of the map.</p>
   <p><strong class="fire">Fireboy</strong> moves with the left and right arrows and jumps with the up arrow. He can walk through lava.</p>

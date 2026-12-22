@@ -23,7 +23,7 @@ with TemporaryDirectory(ignore_cleanup_errors=True) as tmp, sync_playwright() as
     site="https://arizes.github.io/temple-link/"
     def route(r):
         if r.request.url.startswith(site):
-            r.fulfill(path=Path("docs")/(r.request.url[len(site):] or "index.html"))
+            r.fulfill(path=Path("docs")/(r.request.url[len(site):].split("?")[0] or "index.html"))
         elif r.request.url.startswith(url):
             r.fulfill(content_type="text/html",body=fixture if r.request.url.endswith("/play") else '<body><iframe src="'+url+'/play"></iframe></body>')
         elif "peerjs.com/" in r.request.url:r.continue_()
