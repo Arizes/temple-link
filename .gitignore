@@ -1,0 +1,11 @@
+node_modules/
+*.zip
+public/
+dist/*.exe
+dist/extension/
+dist/relay.cjs
+dist/sea.json
+dist/Start Here.txt
+__pycache__/
+.env*
+*.log

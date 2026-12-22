@@ -1,0 +1,8 @@
+const {buildSync}=require('esbuild')
+const fs=require('node:fs')
+const {execFileSync}=require('node:child_process')
+buildSync({entryPoints:['server.cjs'],platform:'node',bundle:true,outfile:'dist/relay.cjs',external:['bufferutil','utf-8-validate']})
+fs.writeFileSync('dist/sea.json', JSON.stringify({main:'dist/relay.cjs',output:'dist/TempleLink.exe',disableExperimentalSEAWarning:true}))
+execFileSync(process.execPath,['--build-sea=dist/sea.json'],{stdio:'inherit'})
+fs.cpSync('extension','dist/extension',{recursive:true})
+fs.copyFileSync('README.md','dist/Start Here.txt')

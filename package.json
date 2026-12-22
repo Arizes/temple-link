@@ -1,0 +1,19 @@
+{
+  "name": "temple-link",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.cjs",
+  "scripts": {
+    "test": "node --test tests/relay.test.cjs",
+    "start": "node server.cjs",
+    "build": "node build.cjs"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
