@@ -225,8 +225,8 @@ function pool(x,y,w,i){
     c.fillStyle=color;c.fill()
     c.strokeStyle=z?'#dc3204':'#090e02';c.lineWidth=z?.7:1.6;c.stroke()
   }
-  layer(0,['#ff7207','#2c7981','#228004'][i])
-  if(!i)layer(8,'#f31c03')
+  layer(0,['#fd5f0a','#317d80','#196b05'][i])
+  if(!i)layer(7,'#ef1804')
   c.restore()
   c.save();c.translate(x,y)
   c.beginPath();c.moveTo(0,0);c.lineTo(rim,depth);c.lineTo(w-rim,depth);c.lineTo(w,0)

@@ -70,8 +70,8 @@ function ponytail(side,rise,fall,wave){
     c.beginPath();c.moveTo(-16,7);c.lineTo(-20,23);c.lineTo(-6,15);c.closePath();outline('#00bdff')
   }
 }
-function fringe(side){
-  c.save();c.translate(9*side,0)
+function fringe(side,up){
+  c.save();c.translate(9*side,up?-3:0)
   c.beginPath();c.moveTo(-1,-19)
   c.bezierCurveTo(-11,-26,-22-8*side,-17,-25-7*side,-5)
   c.quadraticCurveTo(-6-5*side,-5,0,-16)
@@ -82,8 +82,8 @@ function fringe(side){
   oval(8-2*side,-14,4.5,3.6,'#9cecfe',.77)
   c.restore()
 }
-function face(i,side,blink,look){
-  c.save();c.translate(0,look*11);c.scale(1,1-.28*look)
+function face(i,side,blink,look,up){
+  c.save();c.translate(0,up?(i?-4:-14):look*11);c.scale(1,up?.82:1-.28*look)
   for(const j of [-1,1]){
     const size=j===1?1:1-side
     if(size<.15)continue
@@ -108,7 +108,8 @@ function spirit(p,i){
   const wave=still?0:Math.sin(t*12+i*2)*1.6+Math.sin(t*19)*.7
   const land=still?0:Math.max(0,((p.land||0)-3)/5)*.66
   const bob=still?0:Math.abs(Math.sin(phase))*walk*.68+Math.sin(t*4+i)*.75*(1-walk)
-  const hip=-9+land*2-bob*.5-1.6*walk,skin=i?'#02b4ed':'#e20701'
+  const frontAir=air*(1-side)
+  const hip=-10+land*2-bob*.5-1.4*walk-2.7*frontAir,skin=i?'#02b4ed':'#e20701'
   c.save();c.translate(p.x,p.y);c.scale(direction,1)
   c.lineCap='round';c.lineJoin='round'
   if(p.ground)oval(0,0,13,2.7,'#0006')
@@ -117,27 +118,30 @@ function spirit(p,i){
   for(const j of [-1,1]){
     const lift=Math.max(0,j*Math.cos(phase))*walk
     const foot=j*(3.4*(1-side)+6.3*swing)+side*air*(j>0?2:-7)-lift*6
-    limb(j*2*(1-side),hip,foot*.45+side*(3+lift*5+air*2),hip+3,foot,-2.5-lift*7-air*(j===1?1:6),skin,3.3)
+    const tuck=side*air*(j===1?1:6)
+    limb(j*2*(1-side),hip,foot*.45+side*(3+lift*5+air*2),hip+3,foot,-2.5-lift*7-tuck,skin,3.5)
   }
   const chest=hip-10+1.8*land,lean=side*(p.push?5:2)
   limb(lean,chest,lean,hip,0,hip,skin,9-side*4)
   for(const j of [-1,1]){
     const casting=p.cast>0&&j===1
-    const x=lean+j*(4-side*3),reach=casting?18:p.push?13:j*((1-side)*(4+air*4)-Math.sin(phase-.34)*walk*6)-air*side*5
-    limb(x,chest,x+reach*.6,chest+4,x+reach,chest+(casting?-3:p.push?1:8)-air*4-Math.abs(swing)*2,skin,2.7)
+    const x=lean+j*(4-side*3),reach=casting?18:p.push?13:j*((1-side)*(4+air*1.5)-Math.sin(phase-.34)*walk*6)-air*side*5
+    limb(x,chest,x+reach*.6,chest+4,x+reach,chest+(casting?-3:p.push?1:8)-air*(1+3*side)-Math.abs(swing)*2,skin,2.7)
   }
   c.translate(lean+side*1.5,chest-20-bob*.5+land)
   const pitch=limit(-rise*(i?.79:1.16)*side,-1.08,1.18)
   const drop=Math.min(1,fall*(1.87-.87*side))
-  if(i)ponytail(side,Math.max(0,rise),drop,wave)
-  if(!i)flame(side,pitch,wave)
+  // The front-facing upstroke is a separate pose. Only the flame points down.
+  const up=!still&&side<.14&&air>.84&&rise>.39&&p.vy< -100
+  if(i&&!up)ponytail(side,Math.max(0,rise),drop,wave)
+  if(!i)flame(side,up?Math.PI:pitch,wave)
   c.rotate(pitch)
   if(i){
     roundPart(0,0,20.4,20.5,'#00bfff',0,2)
     oval(-11,10,3.2,2.2,'#81e9ff',.75)
-    fringe(side)
+    fringe(side,up)
   }
   const blink=still?1:limit(Math.abs(((t+i*1.71)%4.3)-3.73)*21,.12,1)
-  face(i,side,blink,(1-side)*drop)
+  face(i,side,blink,(1-side)*drop,up)
   c.restore()
 }
