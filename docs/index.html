@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -15,16 +15,23 @@
 </header>
 <main>
   <div id="stage">
-    <iframe id="game" title="Fireboy and Watergirl 1 Forest Temple" src="https://html5.gamedistribution.com/a55c9cc9c21e4fc683c8c6857f3d0c75/?gd_sdk_referrer_url=https://arizes.github.io/temple-link/" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+    <div id="game">
+      <div class="mark"><i></i><i></i></div>
+      <div class="series">Fireboy &amp; Watergirl</div>
+      <h2>Forest Temple</h2>
+      <a id="play" href="https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M3 1L17 9 3 17Z"/></svg>Play on Coolmath ?</a>
+      <p>Two players ? One keyboard</p>
+    </div>
     <video hidden id="remote" autoplay muted playsinline></video>
   </div>
   <div id="bar">
     <div id="keys"><span class="fire">Fireboy <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd></span><span class="water">Watergirl <kbd>A</kbd><kbd>W</kbd><kbd>D</kbd></span></div>
-    <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+    <button id="help">How to play</button>
+    <button hidden id="full" title="Fullscreen" aria-label="Fullscreen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
   </div>
 </main>
 <footer><span>Fireboy and Watergirl 1 · Forest Temple</span><a href="https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple" target="_blank" rel="noopener">Game won't load? Open on Coolmath ↗</a></footer>
-<dialog>
+<dialog id="onlineDialog">
   <form method="dialog"><button id="close" aria-label="Close">×</button></form>
   <h2>Online co-op</h2>
   <p id="message" role="status">Join as Watergirl from this browser. The host plays Fireboy.</p>
@@ -37,6 +44,14 @@
     <small>Online play uses PeerJS. A direct connection can reveal your IP address to your partner. Only the game picture and movement keys are shared.</small>
   </div>
   <button id="cancel" hidden>Cancel search</button>
+</dialog>
+<dialog id="instructions">
+  <form method="dialog"><button class="dismiss" aria-label="Close">?</button></form>
+  <h2>How to play</h2>
+  <p>Choose Play on Coolmath to open the game in a new tab. Press Play and select the glowing gem at the bottom of the map.</p>
+  <p><strong class="fire">Fireboy</strong> moves with the left and right arrows and jumps with the up arrow. He can walk through lava.</p>
+  <p><strong class="water">Watergirl</strong> moves with A and D and jumps with W. She can walk through water.</p>
+  <p>Stay out of green pools. Hold switches for each other and get both players to their matching doors.</p>
 </dialog>
 </body>
 </html>

@@ -1,4 +1,4 @@
-﻿const $=s=>document.querySelector(s)
+const $=s=>document.querySelector(s)
 const modal=$('dialog'),message=$('#message'),game=$('#game'),video=$('video')
 const initial=message.textContent
 let peer,link,timer,beat,mask=0,playing=false,deadline,attempt=0
@@ -9,7 +9,7 @@ function reset(reason){
   old?.destroy()
   video.srcObject=null;video.hidden=true
   game.hidden=false
-  if(!game.src)game.src=game.dataset.url
+  $('#full').hidden=true;$('#help').hidden=false
   $('#options').hidden=false;$('#cancel').hidden=true
   $('#online').lastChild.textContent='Online co-op'
   $('.fire').hidden=false
@@ -20,6 +20,7 @@ function end(reason){
   if(!modal.open)modal.showModal()
 }
 $('#online').onclick=()=>playing?end('You left the match.'):modal.showModal()
+$('#help').onclick=()=>$('#instructions').showModal()
 $('#full').onclick=()=>{
   if(document.fullscreenElement)document.exitFullscreen()
   else if($('#stage').requestFullscreen)$('#stage').requestFullscreen().catch(()=>{})
@@ -83,8 +84,8 @@ function join(code){
       if(!active()||playing)return
       clearTimeout(deadline)
       playing=true
-      game.dataset.url=game.src
-      game.removeAttribute('src');game.hidden=true
+      video.onplaying=()=>{if(active()&&link?.open)link.send('streaming')}
+      game.hidden=true;$('#full').hidden=false;$('#help').hidden=true
       video.hidden=false;video.srcObject=stream
       $('#online').lastChild.textContent='Leave game'
       $('.fire').hidden=true

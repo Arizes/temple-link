@@ -19,7 +19,7 @@
     button{font-weight:650;cursor:pointer}button:hover{filter:brightness(1.2)}
     button:focus-visible,input:focus{outline:2px solid #ffd786;outline-offset:1px}
     #toggle{margin-left:auto;width:26px;padding:0;background:none;font-size:20px}
-    #find{background:#ffca66;color:#142321}
+    #webhost{background:#ffca66;color:#142321}
     #choices{display:grid;gap:8px}
     form{display:flex;gap:6px}form button{width:auto}input{background:#08191e;min-width:0}
     input::placeholder{color:#9cadb0}
@@ -33,12 +33,16 @@
     <section><header><b></b>Temple Link<button id="toggle" aria-label="Collapse panel">−</button></header>
     <main><p id="status" role="status">Load the game first. The host shares the game screen and plays Fireboy. The guest plays Watergirl.</p>
     <div id="choices">
+    <button id="webhost">Host online</button>
+    <button id="invite">Invite a friend</button>
+    <small>Browser guests join on <a style="color:#91efcd" target="_blank" rel="noopener" href="https://arizes.github.io/temple-link/">Temple Link</a>. PeerJS connections can reveal your IP address to your partner.</small>
+    <details><summary>Local server play</summary>
     <button id="find">Find a partner</button>
     <button id="create">Create private room</button>
     <form><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code" required><button>Join</button></form>
     <details><summary>Matchmaking server</summary>
     <input aria-label="Server address" id="relay" spellcheck="false">
-    Use the same server as your partner. The default works on this computer only. The server carries game video and movement keys.</details>
+    Use the same server as your partner. The default works on this computer only. The server carries game video and movement keys.</details></details>
     </div>
     <output id="room" hidden></output><button hidden id="leave">Cancel</button></main></section>`
   const $=sel=>root.querySelector(sel)
@@ -46,7 +50,7 @@
   $('#relay').value=saved.relay||local
   const ctx=$('canvas').getContext('2d')
   const controls=[['a','KeyA',65],['w','KeyW',87],['d','KeyD',68]]
-  let socket,role,game,encoder,decoder,reader,stream,mask=0,applied=0,lastInput=0,interval,timeout
+  let online,socket,role,game,encoder,decoder,reader,stream,mask=0,applied=0,lastInput=0,interval,timeout
   function collapse(small){
     $('section').classList.toggle('small',small)
     $('main').hidden=small
@@ -73,6 +77,7 @@
   }
   function stop(message){
     clearInterval(interval);clearTimeout(timeout)
+    const previous=online;online=null;previous?.destroy()
     const old=socket
     socket=null
     old?.close()
@@ -168,6 +173,63 @@
     })
     decoder.configure({codec:'vp8',optimizeForLatency:true})
   }
+  function startHost(privateRoom){
+    if(socket||online)return
+    game=findCanvas()
+    if(!game){status.textContent='Wait for the game to load, then try again.';return}
+    const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    const code=privateRoom?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alphabet[n%32]).join(''):'public'
+    const p=online=new Peer('templelink-arizes-1-'+code)
+    choices.hidden=true
+    leave.hidden=false
+    leave.textContent='Cancel'
+    status.textContent='Connecting…'
+    timeout=setTimeout(()=>stop('The connection timed out.'),16000)
+    p.on('open',()=>{
+      if(p!==online)return
+      clearTimeout(timeout)
+      if(privateRoom){
+        room.hidden=false;room.textContent=code
+        status.textContent='Give this code to your guest at arizes.github.io/temple-link/ under Online co-op.'
+      }else status.textContent='Waiting for a browser guest. Keep this page open.'
+    })
+    p.on('error',err=>{
+      if(p===online)stop(err.type==='unavailable-id'?'Another host is waiting. Join them at arizes.github.io/temple-link/ or create a private invite.':'Could not connect. Check your network and retry.')
+    })
+    p.on('disconnected',()=>{if(p===online && !role)stop('Disconnected. Try hosting again.')})
+    p.on('connection',conn=>{
+      if(role||p!==online){conn.close();return}
+      role='host'
+      const end=()=>{if(online===p)stop('Your partner left. You can host again.')}
+      conn.on('close',end);conn.on('error',end)
+      conn.on('data',value=>{
+        if(online===p && value==='streaming'){if(!p.disconnected)p.disconnect();return}
+        if(online!==p||!Number.isInteger(value)||value<0||value>7)return
+        lastInput=performance.now()
+        apply(value)
+      })
+      timeout=setTimeout(end,17000)
+      conn.on('open',()=>{
+        if(online!==p)return
+        clearTimeout(timeout)
+        room.hidden=true
+        leave.textContent='Leave match'
+        status.textContent='You’re Fireboy. Choose a level and use the arrow keys. Your guest plays Watergirl.'
+        try{
+          stream=game.captureStream(30)
+          const call=p.call(conn.peer,stream)
+          call.on('close',end);call.on('error',end)
+          lastInput=performance.now()
+          interval=setInterval(()=>{
+            if(findCanvas()!==game||performance.now()-lastInput>15000)return end()
+            if(performance.now()-lastInput>900)apply(0)
+          },200)
+        }catch{end()}
+      })
+    })
+  }
+  $('#webhost').onclick=()=>startHost(false)
+  $('#invite').onclick=()=>startHost(true)
   function bridge(address){
     const port=chrome.runtime.connect({name:'pair'})
     const socket={

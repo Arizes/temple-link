@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Temple Link",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Find a co-op partner or invite a friend to play Forest Temple on Coolmath Games.",
   "permissions": ["storage"],
   "action": {"default_title": "Open Forest Temple"},
   "background": {"service_worker": "open.js"},
   "content_scripts": [{
     "matches": ["https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple*"],
-    "js": ["play.js"],
+    "js": ["peer.js", "play.js"],
     "run_at": "document_idle"
   }]
 }
