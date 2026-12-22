@@ -1,14 +1,22 @@
 # Temple Link
 
-[Download the Windows x64 ZIP](https://github.com/Arizes/temple-link/releases/latest/download/Temple-Link-Windows.zip) or [view release notes](https://github.com/Arizes/temple-link/releases/latest).
+[Open Temple Link in your browser](https://arizes.github.io/temple-link/)
 
-Temple Link adds a partner queue and private rooms to Forest Temple on Coolmath Games. Both players need the extension. Only one computer runs the matchmaking server.
+**One keyboard.** Choose Play on Coolmath. The original Forest Temple opens in another tab. No installation is required.
 
-The original game runs on the host's browser. This package contains no game files. The guest sees the host's game canvas and sends A, W and D. Menus, progress and audio stay with the host. The server relays the video and key states without saving them. Use a server you trust.
+**Online guest.** Choose Online co-op and Find a host, or enter the eight-character code from your host. Keep the tab active. Use A, W and D to move and jump. The guest sees video without audio. Select Leave game to disconnect.
 
-## Start a session
+**Online host.** Extract the [host extension](https://arizes.github.io/temple-link/Temple-Link-Host.zip). In desktop Chrome or Edge, open Extensions, enable Developer mode and click Load unpacked. Select the extracted folder. Open [Forest Temple on Coolmath](https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple). Choose Host online or Invite a friend in the Temple Link panel. Click Play and use the arrow keys.
 
-1. Extract the ZIP. In Chrome, open chrome://extensions. In Edge, open edge://extensions. Turn on Developer mode, choose Load unpacked and select the extracted extension folder. Use a recent desktop version. Keep that folder in place.
+The browser guest and host extension use PeerJS signaling and WebRTC. Direct connections can expose IP addresses to the other player. Some networks block them. Only one public host can wait at a time. Private codes work independently of that slot. A host running the older Windows release needs to install the current host extension for browser guests.
+
+The game runs on Coolmath. GitHub Pages serves the lobby and guest player. This repository contains no original game files.
+
+## Windows and LAN mode
+
+[Download the optional Windows x64 bundle](https://github.com/Arizes/temple-link/releases/download/v1.0.0/Temple-Link-Windows.zip). In this mode both players use the extension and one computer runs the relay.
+
+1. Extract the ZIP. In Chrome, open chrome://extensions. In Edge, open edge://extensions. Turn on Developer mode, choose Load unpacked and select the extracted extension folder. Expand Local server play if that option appears. Use a recent desktop version. Keep that folder in place.
 2. On one Windows x64 computer, run Start LAN.cmd for a trusted home network or Start Tailscale.cmd for computers connected through the same Tailscale network. Leave the console open. For a test in two tabs on one PC, run TempleLink.exe instead.
 3. Both players click the Temple Link extension icon to open Forest Temple. Let the game load. Expand Matchmaking server on the right and enter the same address printed in the server window. For a two-tab test, leave the default address in place.
 4. Both players choose Find a partner. The first waiting player hosts. For a private game, the host chooses Create private room and shares the eight-character code. The guest enters the code and clicks Join. A room code works only on the server that created it.
@@ -20,7 +28,7 @@ The default address works only on the same PC. A LAN server uses plain WebSocket
 
 If the panel is missing, reload the page after installing the extension. If the game takes time to load, wait for the Play button before joining. The panel expects the current Coolmath embed and may need an update if the site changes it. The guest should keep the panel collapsed while playing. If the video freezes, keep both tabs in front and leave and rejoin. Frame rate depends on the host's browser and network.
 
-## Shared internet queue
+## Self-hosted WebSocket queue
 
 No public server is bundled or deployed. To run a shared queue, host the supplied Node server behind a TLS reverse proxy that supports WebSocket upgrades on /pair. Set HOST and PORT for the private listening interface. Start with npm ci --omit=dev and npm start. Give everyone the same wss:// address ending in /pair. The health endpoint is /health.
 
