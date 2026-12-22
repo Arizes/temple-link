@@ -15,11 +15,11 @@ function upper(x){
 }
 const HALF=14,HEIGHT=64
 const limit=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
-function steering(p,keys,speed=246){
+function steering(p,keys,speed=248){
   const dir=Number(!!(keys&4))-Number(!!(keys&1))
   if(dir)p.facing=dir
-  let change=p.ground?22:15
-  if(dir)change=p.vx*dir<0?23:p.ground?(speed===300?14:8):12
+  let change=p.ground?(speed===300?22:35):15
+  if(dir)change=p.vx*dir<0?23:p.ground?(speed===300?14:7):12
   if(speed===300&&dir&&(!p.ground||(keys&2)))change=50
   p.vx+=limit(dir*speed-p.vx,-change,change)
   const jump=!!(keys&2)
@@ -791,7 +791,7 @@ function spirit(p,i){
   const wave=still?0:Math.sin(t*12+i*2)*1.6+Math.sin(t*19)*.7
   const land=still?0:Math.max(0,((p.land||0)-3)/5)*.66
   const bob=still?0:Math.abs(Math.sin(phase))*walk*.68+Math.sin(t*4+i)*.75*(1-walk)
-  const hip=-9+land*2-bob*.5,skin=i?'#02b4ed':'#e20701'
+  const hip=-9+land*2-bob*.5-1.6*walk,skin=i?'#02b4ed':'#e20701'
   c.save();c.translate(p.x,p.y);c.scale(direction,1)
   c.lineCap='round';c.lineJoin='round'
   if(p.ground)oval(0,0,13,2.7,'#0006')
@@ -811,7 +811,8 @@ function spirit(p,i){
   }
   c.translate(lean+side*1.5,chest-20-bob*.5+land)
   const pitch=limit(-rise*(i?.79:1.16)*side,-1.08,1.18)
-  if(i)ponytail(side,Math.max(0,rise),fall,wave)
+  const drop=Math.min(1,fall*(1.87-.87*side))
+  if(i)ponytail(side,Math.max(0,rise),drop,wave)
   if(!i)flame(side,pitch,wave)
   c.rotate(pitch)
   if(i){
@@ -820,7 +821,7 @@ function spirit(p,i){
     fringe(side)
   }
   const blink=still?1:limit(Math.abs(((t+i*1.71)%4.3)-3.73)*21,.12,1)
-  face(i,side,blink,(1-side)*fall)
+  face(i,side,blink,(1-side)*drop)
   c.restore()
 }
 

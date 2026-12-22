@@ -9,7 +9,8 @@ test('Forest Temple from spawn to both doors',()=>{
       if(goal===0){for(let j=0;j<68;j++)simulate(s,[0,0]);continue}
       for(let k=0;k<420&&!s.won;k++){
         const d=tx-p.x
-        const keys=(Math.abs(d)>Math.max(3,Math.abs(p.vx)*Math.max(0,(Math.abs(p.vx)/22-1)/120))?d<0?1:4:0)|(!k&&goal<0?2:0)
+        const brake=p.ground?35:15
+        const keys=(Math.abs(d)>Math.max(3,Math.abs(p.vx)*Math.max(0,(Math.abs(p.vx)/brake-1)/120))?d<0?1:4:0)|(!k&&goal<0?2:0)
         simulate(s,i?[0,keys]:[keys,0])
         if(s.reset)throw Error('death '+[i,goal,p.x,p.y])
         if(Math.abs(d)<=6&&p.vx===0&&p.ground)break

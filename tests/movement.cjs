@@ -39,13 +39,21 @@ test('both bodies match through takeoff, apex, fall, landing and jump release',(
 })
 test('speed ramps, braking, momentum, reversing, wall stops and opposed input',()=>{
   const s=fresh(),p=s.players[0]
-  advance(s,10,[4,4]);assert.equal(p.vx,80)
-  advance(s,50,[4,4]);assert.equal(p.vx,246)
+  advance(s,10,[4,4]);assert.equal(p.vx,70)
+  advance(s,50,[4,4]);assert.equal(p.vx,248)
   const x=p.x
-  advance(s,16,[5,5]);assert.equal(p.vx,0);assert.ok(Math.abs(p.x-x-20.9)<.01)
+  advance(s,16,[5,5]);assert.equal(p.vx,0);assert.ok(Math.abs(p.x-x-12.6)<.01)
   advance(s,90,[1,1]);assert.equal(p.x,321);assert.equal(p.vx,0)
   advance(s,200,[1,1]);assert.equal(p.y,1017)
-  advance(s,1,[4,0]);assert.equal(p.vx,8)
+  advance(s,1,[4,0]);assert.equal(p.vx,7)
+})
+test('recorded Forest runs end near the measured positions after braking',()=>{
+  for(const [ticks,distance] of [[69,222],[153,578],[63,203]]){
+    const s=fresh(),p=s.players[0]
+    advance(s,ticks,[4,0])
+    advance(s,15)
+    assert.ok(Math.abs(p.x-360-distance)<8)
+  }
 })
 test('both profiles follow motion, retain stride in flight and face forward after braking',()=>{
   const s=fresh()

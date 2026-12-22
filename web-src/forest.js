@@ -14,11 +14,11 @@ function upper(x){
 }
 const HALF=14,HEIGHT=64
 const limit=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
-function steering(p,keys,speed=246){
+function steering(p,keys,speed=248){
   const dir=Number(!!(keys&4))-Number(!!(keys&1))
   if(dir)p.facing=dir
-  let change=p.ground?22:15
-  if(dir)change=p.vx*dir<0?23:p.ground?(speed===300?14:8):12
+  let change=p.ground?(speed===300?22:35):15
+  if(dir)change=p.vx*dir<0?23:p.ground?(speed===300?14:7):12
   if(speed===300&&dir&&(!p.ground||(keys&2)))change=50
   p.vx+=limit(dir*speed-p.vx,-change,change)
   const jump=!!(keys&2)
