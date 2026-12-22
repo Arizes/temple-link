@@ -1,5 +1,5 @@
 const {simulate,fresh}=require('../web-src/engine.js')
-const {terrain}=require('../web-src/forest.js')
+const {terrain,baseHeight}=require('../web-src/forest.js')
 let seed=37
 function rand(){return (seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32}
 let fails={},n=0
@@ -17,7 +17,7 @@ for(let j=0;j<1000;j++){
     for(let i=0;i<2;i++){
       const p=s.players[i],old=orig[i]
       if(Math.abs(p.x-old.x)>6||Math.abs(p.y-old.y)>16)fail('warp',p,old)
-      if(p.y>1020||p.y<120||p.x<320||p.x>1600)fail('bounds',p,old)
+      if(p.y>baseHeight(p.x)+.01||p.y<120||p.x<320||p.x>1600)fail('bounds',p,old)
       for(const [id,left,right,top,bottom] of terrain(s)){
         if(p.x+13<=left||p.x-13>=right)continue
         const tx=Math.max(left,Math.min(p.x,right))

@@ -39,13 +39,13 @@ test('both bodies match through takeoff, apex, fall, landing and jump release',(
 })
 test('speed ramps, braking, momentum, reversing, wall stops and opposed input',()=>{
   const s=fresh(),p=s.players[0]
-  advance(s,10,[4,4]);assert.equal(p.vx,110)
-  advance(s,50,[4,4]);assert.equal(p.vx,270)
+  advance(s,10,[4,4]);assert.equal(p.vx,80)
+  advance(s,50,[4,4]);assert.equal(p.vx,246)
   const x=p.x
-  advance(s,16,[5,5]);assert.equal(p.vx,0);assert.ok(Math.abs(p.x-x-25.4)<.01)
+  advance(s,16,[5,5]);assert.equal(p.vx,0);assert.ok(Math.abs(p.x-x-20.9)<.01)
   advance(s,90,[1,1]);assert.equal(p.x,321);assert.equal(p.vx,0)
   advance(s,200,[1,1]);assert.equal(p.y,1017)
-  advance(s,1,[4,0]);assert.equal(p.vx,11)
+  advance(s,1,[4,0]);assert.equal(p.vx,8)
 })
 test('both profiles follow motion, retain stride in flight and face forward after braking',()=>{
   const s=fresh()
@@ -60,7 +60,7 @@ test('both profiles follow motion, retain stride in flight and face forward afte
   advance(s,32,[1,1])
   for(const p of s.players)assert.ok(p.turn<-.98)
 })
-test('grounded movement follows ramps in both directions without accidental jumps',()=>{
+test('grounded movement stops at the stone step and reverses without a hop',()=>{
   const s=fresh(),p=s.players[0]
   p.x=1375
   for(const k of [4,1])for(let i=0;i<53;i++){
@@ -98,14 +98,14 @@ test('the yellow lift carries its rider and cannot pull either player through it
   const s=fresh(),p=s.players[0]
   Object.assign(p,{x:360,y:560,on:'yellow'})
   s.lever=true
-  advance(s,62);assert.equal(p.y,675)
+  advance(s,96);assert.equal(p.y,675)
   s.lever=false
-  advance(s,50);assert.equal(p.y,560)
+  advance(s,96);assert.equal(p.y,560)
 })
 test('purple lift edge cannot pin a rider under the top ledge',()=>{
   const s=fresh(),p=s.players[0]
   s.purple=595;Object.assign(p,{x:1457,y:595,on:'purple'})
-  for(let i=0;i<65;i++){
+  for(let i=0;i<96;i++){
     const old=p.x
     advance(s,1);assert.ok(Math.abs(p.x-old)<=5)
     assert.equal(p.on,'purple')
@@ -118,6 +118,41 @@ test('closed gate bars horizontal movement and releases when partner holds the p
   assert.equal(p.x,782)
   Object.assign(q,{x:527,y:310})
   advance(s,32,[4,0]);assert.equal(s.locks,1)
+})
+test('both heroes descend into their own basin, can jump out and return to dry land',()=>{
+  for(const [i,left] of [[0,918],[1,1194]]){
+    const s=fresh(),p=s.players[i],keys=[0,0]
+    Object.assign(p,{x:left-12,y:1017,on:'base'})
+    keys[i]=4
+    advance(s,34,keys)
+    assert.equal(p.y,1036)
+    keys[i]=2
+    advance(s,1,keys)
+    assert.ok(!p.ground&&p.vy<0)
+    advance(s,70)
+    assert.equal(p.y,1036)
+    keys[i]=4
+    advance(s,40,keys)
+    assert.equal(p.y,1017)
+    assert.equal(s.deaths,0)
+  }
+})
+test('wrong pool identifies only the affected hero',()=>{
+  for(const i of [0,1]){
+    const s=fresh()
+    Object.assign(s.players[i],{x:i?970:1230,y:1017,on:'base'})
+    simulate(s,[0,0])
+    assert.equal(s.lost,i)
+    assert.equal(s.reset,30)
+  }
+})
+test('the lower right step needs a jump, even at full speed',()=>{
+  const s=fresh(),p=s.players[0]
+  p.x=1350
+  advance(s,75,[4,0])
+  assert.deepEqual([p.x,p.y],[1506,1017])
+  advance(s,65,[6,0])
+  assert.deepEqual([p.on,p.y],['step',909])
 })
 test('all levels reset deterministically and require both exits',()=>{
   for(let i=0;i<levels.length;i++){

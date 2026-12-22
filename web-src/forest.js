@@ -1,8 +1,9 @@
 const forestLevel={
   name:'Forest Temple',
   hint:'Jump the pools. Walk into the lever to lower the yellow lift.',
-  gems:[[995,970,0],[1277,970,1],[536,492,0],[1099,529,1],[351,228,1],[681,120,0],[1109,195,1],[1352,316,0]],
-  doors:[[1435,242],[1557,242]]
+  gems:[[995,970,0],[1277,970,1],[536,492,0],[1099,529,1],[351,228,1],[681,120,0],[1109,195,1],[965,195,0]],
+  doors:[[1435,242],[1557,242]],
+  pools:[[918,1017,153,0],[1194,1017,147,1],[1131,806,147,2]]
 }
 function forestStart(){
   return {level:0,players:[1017,877].map((y,i)=>({x:360,on:i?"start":"base",y,vx:0,vy:0,ground:true,facing:1,held:false,grace:6,buffer:0})),gems:0,locks:0,pressed:0,ticks:0,deaths:0,won:false,reset:0,lever:false,yellow:560,purple:456,crate:1082}
@@ -13,11 +14,11 @@ function upper(x){
 }
 const HALF=14,HEIGHT=64
 const limit=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
-function steering(p,keys,speed=270){
+function steering(p,keys,speed=246){
   const dir=Number(!!(keys&4))-Number(!!(keys&1))
   if(dir)p.facing=dir
   let change=p.ground?22:15
-  if(dir)change=p.vx*dir<0?23:p.ground?(speed===300?14:11):12
+  if(dir)change=p.vx*dir<0?23:p.ground?(speed===300?14:8):12
   if(speed===300&&dir&&(!p.ground||(keys&2)))change=50
   p.vx+=limit(dir*speed-p.vx,-change,change)
   const jump=!!(keys&2)
@@ -31,16 +32,24 @@ function steering(p,keys,speed=270){
   if(p.buffer>0)p.buffer--
   return false
 }
+function basinDepth(x,left,width){
+  return limit(Math.min(x-left,left+width-x)*.8,0,19)
+}
+function baseHeight(x){
+  return 1017+basinDepth(x,918,153)+basinDepth(x,1194,147)
+}
 function terrain(s){
   const bridge=x=>ramp(x,873,943,735,806)
   const middle=x=>ramp(x,975,1011,560,595)
   const roof=x=>ramp(x,766,835,171,242)
   return [
-    ['base',305,1615,x=>ramp(x,1400,1506,1017,909),()=>1080],
+    ['base',305,1615,baseHeight,()=>1080],
+    ['step',1520,1615,()=>909,()=>1080],
     ['start',305,730,()=>877,()=>910],
     ['bridge',305,1440,bridge,x=>bridge(x)+33],
     ['middle',447,1615,middle,x=>middle(x)+33],
     ['high',305,1470,upper,x=>upper(x)+33],
+    ['perch',305,483,()=>278,()=>420],
     ['shelf',646,1615,roof,x=>x>696&&x<770?347:roof(x)+34],
     ['yellow',305,447,()=>s.yellow,()=>s.yellow+33],
     ['purple',1470,1615,()=>s.purple,()=>s.purple+33],
@@ -77,7 +86,7 @@ function forestBody(s,p,key){
 
     if(fromRight?oldX-HALF<right-.01:oldX+HALF>left+.01)continue
     if(id==='crate'&&p.ground&&dx&&p.on==='high'){
-      const target=limit(s.crate+(nx-s.crate+(fromRight?-48:48))*.59,485,1360)
+      const target=limit(s.crate+(nx-s.crate+(fromRight?-48:48))*.59,517,1360)
       const blocked=s.players.some(q=>{
         if(q===p)return false
         if(q.on!=='crate')return q.y>upper(target)-68&&q.y<upper(target)+64&&Math.abs(q.x-target)<48&&Math.abs(q.x-target)<Math.abs(q.x-s.crate)
@@ -147,10 +156,12 @@ function forestTick(s,inputs){
     return
   }
   if(s.ticks||inputs.some(Boolean))s.ticks++
+  s.handle=limit((s.handle||0)+(s.lever?.14:-.14),0,1)
   const button=(x,on)=>s.players.some(p=>p.on===on&&Math.abs(p.x-x)<44)
   s.pressed=(button(658,'middle')?1:0)|(button(1371,'high')?2:0)
   for(const [id,goal] of [['yellow',s.lever?675:560],['purple',s.pressed?595:456]]){
-    let delta=limit(goal-s[id],-3,3)
+    const rate=id==='yellow'?1.2:1.5
+    let delta=limit(goal-s[id],-rate,rate)
     const left=id==='yellow'?305:1470,right=id==='yellow'?447:1615
     for(const p of s.players){
       if(id==='yellow'&&p.on===id&&s.yellow===560&&delta>0&&p.x+HALF>right)p.on='middle'
@@ -168,9 +179,9 @@ function forestTick(s,inputs){
   for(let i=0;i<2;i++){
     const p=s.players[i]
     forestBody(s,p,inputs[i])
-    const pool=(x,w,y)=>p.ground&&Math.abs(p.y-y)<4&&p.x>x&&p.x<x+w
-    if(pool(1131,147,806)||(i===1&&pool(918,153,1017))||(i===0&&pool(1194,147,1017))){
-      s.deaths++;s.reset=30;return
+    for(const [x,y,w,type] of forestLevel.pools){
+      if(type===i||!p.ground||p.y<y||p.y>y+20||p.x<=x||p.x>=x+w)continue
+      s.deaths++;s.reset=30;s.lost=i;return
     }
     forestLevel.gems.forEach(([x,y,type],j)=>{
       if(type===i&&Math.hypot(p.x-x,p.y-44-y)<47)s.gems|=1<<j
@@ -178,4 +189,4 @@ function forestTick(s,inputs){
   }
   s.won=s.gems===255&&s.players.every((p,i)=>Math.abs(p.x-forestLevel.doors[i][0])<37&&p.on==='shelf')
 }
-if(typeof module!=='undefined')module.exports={forestLevel,forestStart,forestTick,steering,terrain}
+if(typeof module!=='undefined')module.exports={forestLevel,forestStart,forestTick,steering,terrain,baseHeight}

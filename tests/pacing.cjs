@@ -4,6 +4,16 @@ const fs=require('node:fs')
 const vm=require('node:vm')
 const client=fs.readFileSync('web-src/client.js','utf8').replaceAll('\r','')
 const {fresh}=require('../web-src/engine')
+test('five wave phases travel right in water and left in lava and mud',()=>{
+  const code=fs.readFileSync('web-src/ruins.js','utf8')
+  const env={}
+  vm.runInNewContext(code.slice(code.indexOf('function waveOffset'),code.indexOf('function pool(')),env)
+  for(const type of [0,1,2]){
+    const period=type===1?.4:.6
+    const samples=Array.from({length:6},(_,k)=>env.waveOffset((k+.01)*period/5,type)+0)
+    assert.deepEqual(samples,type===1?[0,7,14,21,28,0]:[0,-7,-14,-21,-28,0])
+  }
+})
 function harness(){
   const env={
     state:fresh(),role:'local',home:false,elapsed:0,last:0,step:1/60,tick:0,clock:0,t:0,

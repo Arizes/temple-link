@@ -36,13 +36,20 @@ function flame(side,pitch,wave){
   c.quadraticCurveTo(18,-9,18,-15)
   c.bezierCurveTo(30,27,-23,35,-19,-7)
   c.fillStyle='#f60700';c.fill()
+  if(!prefs.still){
+    const u=(t*2.6)%1
+    if(u<.6){
+      c.globalAlpha*=1-u/.6
+      oval(4+wave*2,-44-u*14,1.6,3.1,'#ff5904',wave*.16)
+    }
+  }
   c.restore()
 }
 function ponytail(side,rise,fall,wave){
   const length=Math.max(side,fall)
   c.save()
-  c.translate(-10*side,-18+5*side)
-  c.rotate((1-side)*1.42*fall+side*(.72*fall-.58*rise)+wave*.045)
+  c.translate((-10-8*fall+5*rise)*side,-18+side*(5+10*fall-3*rise))
+  c.rotate((1-side)*1.42*fall+side*(1.07*fall-.79*rise)+wave*.061)
   if(length>.04){
     c.scale(length,.55+.45*length)
     c.beginPath();c.moveTo(1,1)
@@ -75,7 +82,8 @@ function fringe(side){
   oval(8-2*side,-14,4.5,3.6,'#9cecfe',.77)
   c.restore()
 }
-function face(i,side,blink){
+function face(i,side,blink,look){
+  c.save();c.translate(0,look*11);c.scale(1,1-.28*look)
   for(const j of [-1,1]){
     const size=j===1?1:1-side
     if(size<.15)continue
@@ -90,6 +98,7 @@ function face(i,side,blink){
   c.beginPath();c.moveTo(-6+16*side,10-side)
   c.quadraticCurveTo(1+13*side,14-side,7+9*side,8+4*side)
   c.strokeStyle=ink;c.lineWidth=1.9;c.stroke()
+  c.restore()
 }
 function spirit(p,i){
   const still=prefs.still,walk=p.walk||0,phase=p.stride||0
@@ -97,8 +106,8 @@ function spirit(p,i){
   const side=Math.abs(turn),direction=side<.04?1:Math.sign(turn)
   const rise=p.rise||0,air=p.air||0,fall=Math.max(0,-rise)
   const wave=still?0:Math.sin(t*12+i*2)*1.6+Math.sin(t*19)*.7
-  const land=still?0:Math.sin((p.land||0)*Math.PI/8)
-  const bob=still?0:Math.abs(Math.sin(phase))*walk*1.8+Math.sin(t*4+i)*.85*(1-walk)
+  const land=still?0:Math.max(0,((p.land||0)-3)/5)*.66
+  const bob=still?0:Math.abs(Math.sin(phase))*walk*.68+Math.sin(t*4+i)*.75*(1-walk)
   const hip=-9+land*2-bob*.5,skin=i?'#02b4ed':'#e20701'
   c.save();c.translate(p.x,p.y);c.scale(direction,1)
   c.lineCap='round';c.lineJoin='round'
@@ -107,18 +116,18 @@ function spirit(p,i){
   const swing=Math.sin(phase)*walk
   for(const j of [-1,1]){
     const lift=Math.max(0,j*Math.cos(phase))*walk
-    const foot=j*(3.4*(1-side)+6*swing+air*3)-lift*4
-    limb(j*2*(1-side),hip,foot*.45+3*side,hip+3,foot,-2.5-lift*6-air*(j===1?1:5),skin,3.3)
+    const foot=j*(3.4*(1-side)+6.3*swing)+side*air*(j>0?2:-7)-lift*6
+    limb(j*2*(1-side),hip,foot*.45+side*(3+lift*5+air*2),hip+3,foot,-2.5-lift*7-air*(j===1?1:6),skin,3.3)
   }
   const chest=hip-10+1.8*land,lean=side*(p.push?5:2)
   limb(lean,chest,lean,hip,0,hip,skin,9-side*4)
   for(const j of [-1,1]){
     const casting=p.cast>0&&j===1
-    const x=lean+j*(4-side*3),reach=casting?18:p.push?13:j*((1-side)*(4+air*4)-swing*6)
+    const x=lean+j*(4-side*3),reach=casting?18:p.push?13:j*((1-side)*(4+air*4)-Math.sin(phase-.34)*walk*6)-air*side*5
     limb(x,chest,x+reach*.6,chest+4,x+reach,chest+(casting?-3:p.push?1:8)-air*4-Math.abs(swing)*2,skin,2.7)
   }
   c.translate(lean+side*1.5,chest-20-bob*.5+land)
-  const pitch=limit(-rise*(i?.64:.91)*side,-1,1)
+  const pitch=limit(-rise*(i?.79:1.16)*side,-1.08,1.18)
   if(i)ponytail(side,Math.max(0,rise),fall,wave)
   if(!i)flame(side,pitch,wave)
   c.rotate(pitch)
@@ -128,6 +137,6 @@ function spirit(p,i){
     fringe(side)
   }
   const blink=still?1:limit(Math.abs(((t+i*1.71)%4.3)-3.73)*21,.12,1)
-  face(i,side,blink)
+  face(i,side,blink,(1-side)*fall)
   c.restore()
 }

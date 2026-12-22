@@ -2,8 +2,9 @@
 const forestLevel={
   name:'Forest Temple',
   hint:'Jump the pools. Walk into the lever to lower the yellow lift.',
-  gems:[[995,970,0],[1277,970,1],[536,492,0],[1099,529,1],[351,228,1],[681,120,0],[1109,195,1],[1352,316,0]],
-  doors:[[1435,242],[1557,242]]
+  gems:[[995,970,0],[1277,970,1],[536,492,0],[1099,529,1],[351,228,1],[681,120,0],[1109,195,1],[965,195,0]],
+  doors:[[1435,242],[1557,242]],
+  pools:[[918,1017,153,0],[1194,1017,147,1],[1131,806,147,2]]
 }
 function forestStart(){
   return {level:0,players:[1017,877].map((y,i)=>({x:360,on:i?"start":"base",y,vx:0,vy:0,ground:true,facing:1,held:false,grace:6,buffer:0})),gems:0,locks:0,pressed:0,ticks:0,deaths:0,won:false,reset:0,lever:false,yellow:560,purple:456,crate:1082}
@@ -14,11 +15,11 @@ function upper(x){
 }
 const HALF=14,HEIGHT=64
 const limit=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
-function steering(p,keys,speed=270){
+function steering(p,keys,speed=246){
   const dir=Number(!!(keys&4))-Number(!!(keys&1))
   if(dir)p.facing=dir
   let change=p.ground?22:15
-  if(dir)change=p.vx*dir<0?23:p.ground?(speed===300?14:11):12
+  if(dir)change=p.vx*dir<0?23:p.ground?(speed===300?14:8):12
   if(speed===300&&dir&&(!p.ground||(keys&2)))change=50
   p.vx+=limit(dir*speed-p.vx,-change,change)
   const jump=!!(keys&2)
@@ -32,16 +33,24 @@ function steering(p,keys,speed=270){
   if(p.buffer>0)p.buffer--
   return false
 }
+function basinDepth(x,left,width){
+  return limit(Math.min(x-left,left+width-x)*.8,0,19)
+}
+function baseHeight(x){
+  return 1017+basinDepth(x,918,153)+basinDepth(x,1194,147)
+}
 function terrain(s){
   const bridge=x=>ramp(x,873,943,735,806)
   const middle=x=>ramp(x,975,1011,560,595)
   const roof=x=>ramp(x,766,835,171,242)
   return [
-    ['base',305,1615,x=>ramp(x,1400,1506,1017,909),()=>1080],
+    ['base',305,1615,baseHeight,()=>1080],
+    ['step',1520,1615,()=>909,()=>1080],
     ['start',305,730,()=>877,()=>910],
     ['bridge',305,1440,bridge,x=>bridge(x)+33],
     ['middle',447,1615,middle,x=>middle(x)+33],
     ['high',305,1470,upper,x=>upper(x)+33],
+    ['perch',305,483,()=>278,()=>420],
     ['shelf',646,1615,roof,x=>x>696&&x<770?347:roof(x)+34],
     ['yellow',305,447,()=>s.yellow,()=>s.yellow+33],
     ['purple',1470,1615,()=>s.purple,()=>s.purple+33],
@@ -78,7 +87,7 @@ function forestBody(s,p,key){
 
     if(fromRight?oldX-HALF<right-.01:oldX+HALF>left+.01)continue
     if(id==='crate'&&p.ground&&dx&&p.on==='high'){
-      const target=limit(s.crate+(nx-s.crate+(fromRight?-48:48))*.59,485,1360)
+      const target=limit(s.crate+(nx-s.crate+(fromRight?-48:48))*.59,517,1360)
       const blocked=s.players.some(q=>{
         if(q===p)return false
         if(q.on!=='crate')return q.y>upper(target)-68&&q.y<upper(target)+64&&Math.abs(q.x-target)<48&&Math.abs(q.x-target)<Math.abs(q.x-s.crate)
@@ -148,10 +157,12 @@ function forestTick(s,inputs){
     return
   }
   if(s.ticks||inputs.some(Boolean))s.ticks++
+  s.handle=limit((s.handle||0)+(s.lever?.14:-.14),0,1)
   const button=(x,on)=>s.players.some(p=>p.on===on&&Math.abs(p.x-x)<44)
   s.pressed=(button(658,'middle')?1:0)|(button(1371,'high')?2:0)
   for(const [id,goal] of [['yellow',s.lever?675:560],['purple',s.pressed?595:456]]){
-    let delta=limit(goal-s[id],-3,3)
+    const rate=id==='yellow'?1.2:1.5
+    let delta=limit(goal-s[id],-rate,rate)
     const left=id==='yellow'?305:1470,right=id==='yellow'?447:1615
     for(const p of s.players){
       if(id==='yellow'&&p.on===id&&s.yellow===560&&delta>0&&p.x+HALF>right)p.on='middle'
@@ -169,9 +180,9 @@ function forestTick(s,inputs){
   for(let i=0;i<2;i++){
     const p=s.players[i]
     forestBody(s,p,inputs[i])
-    const pool=(x,w,y)=>p.ground&&Math.abs(p.y-y)<4&&p.x>x&&p.x<x+w
-    if(pool(1131,147,806)||(i===1&&pool(918,153,1017))||(i===0&&pool(1194,147,1017))){
-      s.deaths++;s.reset=30;return
+    for(const [x,y,w,type] of forestLevel.pools){
+      if(type===i||!p.ground||p.y<y||p.y>y+20||p.x<=x||p.x>=x+w)continue
+      s.deaths++;s.reset=30;s.lost=i;return
     }
     forestLevel.gems.forEach(([x,y,type],j)=>{
       if(type===i&&Math.hypot(p.x-x,p.y-44-y)<47)s.gems|=1<<j
@@ -179,7 +190,7 @@ function forestTick(s,inputs){
   }
   s.won=s.gems===255&&s.players.every((p,i)=>Math.abs(p.x-forestLevel.doors[i][0])<37&&p.on==='shelf')
 }
-if(typeof module!=='undefined')module.exports={forestLevel,forestStart,forestTick,steering,terrain}
+if(typeof module!=='undefined')module.exports={forestLevel,forestStart,forestTick,steering,terrain,baseHeight}
 
 
 const levels=[forestLevel,
@@ -232,7 +243,7 @@ function fresh(level=0){
 }
 function animate(p,keys){
   const moving=Math.abs(p.vx)
-  p.stride=((p.stride||0)+(p.ground?moving/60/13:0))%(Math.PI*2)
+  p.stride=((p.stride||0)+(p.ground?moving/60/12.4:0))%(Math.PI*2)
   if(!p.ground)p.flight=true
   if(p.ground&&p.flight){p.land=8;p.flight=false}
   else p.land=Math.max(0,(p.land||0)-1)
@@ -243,7 +254,7 @@ function animate(p,keys){
   p.walk=approach(p.walk||0,p.ground?Math.min(1,moving/220):0,.32)
   p.lean=approach(p.lean||0,p.vx/300,.26)
   p.air=approach(p.air||0,p.ground?0:1,.4)
-  p.rise=approach(p.rise||0,p.ground?0:Math.max(-1,Math.min(1,-p.vy/330)),.28)
+  p.rise=approach(p.rise||0,p.ground?0:Math.max(-1,Math.min(1,-p.vy/380)),p.ground?.54:.48)
 }
 
 function simulate(s,inputs){
@@ -301,7 +312,7 @@ function simulateStep(s,inputs){
     })
     for(const [x,y,w,type] of l.pools){
       if(i!==type && p.ground&&p.y===y&&p.x>x+3&&p.x<x+w-3){
-        s.deaths++;s.reset=33;return
+        s.deaths++;s.reset=33;s.lost=i;return
       }
     }
     l.gems.forEach(([x,y,type],j)=>{
@@ -630,7 +641,7 @@ function rand(k){return (Math.sin(k*435.2+15)*43758.54%1+1)%1}
 function gate([x,y,gx,gy],idx,s){
   const up=(s.locks|s.pressed)&1<<idx,locked=s.locks&1<<idx
   switchPlate(x,y,up)
-  label(locked?'?':String(idx+1),x,y-22,16,locked?'#bde897':'#ffdc6e')
+  label(locked?'\u2713':String(idx+1),x,y-22,16,locked?'#bde897':'#ffdc6e')
   const h=Math.min(136,gy-32)
   if(!up){
     portcullis(gx-12,gy-h,h)
@@ -657,16 +668,17 @@ function paint(s){
   if(!ruinsBackdrop(l,s.level))return
   roomTime(s)
   const open=s.gems===(1<<l.gems.length)-1&&s.locks===(1<<(l.gates||[]).length)-1
-  l.pools.forEach(a=>pool(...a))
+  dust(s)
   l.doors.forEach(([x,y],i)=>exitDoor(x,y,i,open))
   l.gems.forEach((a,i)=>{if(!(s.gems&1<<i))jewel(...a)})
   l.gates?.forEach((a,i)=>gate(a,i,s))
   s.players.forEach((p,i)=>{
-    if(s.reset){c.save();c.globalAlpha=s.reset/33}
-    spirit(p,i)
-    if(s.reset)c.restore()
+    if(s.reset&&s.lost===i){vapor(p,s.reset);return}
+    const fluid=l.pools.find(([x,y,w,type])=>i===type&&p.ground&&p.y===y&&p.x>x&&p.x<x+w)
+    spirit(fluid?{...p,y:p.y+basinDepth(p.x,fluid[0],fluid[2])}:p,i)
     if(!s.ticks)label(i?'WATERGIRL':'FIREBOY',p.x,p.y-99,13,light[i])
   })
+  l.pools.forEach(a=>pool(...a))
 }
 
 // Game poses use the feet as the origin. The head follows travel independently
@@ -707,13 +719,20 @@ function flame(side,pitch,wave){
   c.quadraticCurveTo(18,-9,18,-15)
   c.bezierCurveTo(30,27,-23,35,-19,-7)
   c.fillStyle='#f60700';c.fill()
+  if(!prefs.still){
+    const u=(t*2.6)%1
+    if(u<.6){
+      c.globalAlpha*=1-u/.6
+      oval(4+wave*2,-44-u*14,1.6,3.1,'#ff5904',wave*.16)
+    }
+  }
   c.restore()
 }
 function ponytail(side,rise,fall,wave){
   const length=Math.max(side,fall)
   c.save()
-  c.translate(-10*side,-18+5*side)
-  c.rotate((1-side)*1.42*fall+side*(.72*fall-.58*rise)+wave*.045)
+  c.translate((-10-8*fall+5*rise)*side,-18+side*(5+10*fall-3*rise))
+  c.rotate((1-side)*1.42*fall+side*(1.07*fall-.79*rise)+wave*.061)
   if(length>.04){
     c.scale(length,.55+.45*length)
     c.beginPath();c.moveTo(1,1)
@@ -746,7 +765,8 @@ function fringe(side){
   oval(8-2*side,-14,4.5,3.6,'#9cecfe',.77)
   c.restore()
 }
-function face(i,side,blink){
+function face(i,side,blink,look){
+  c.save();c.translate(0,look*11);c.scale(1,1-.28*look)
   for(const j of [-1,1]){
     const size=j===1?1:1-side
     if(size<.15)continue
@@ -761,6 +781,7 @@ function face(i,side,blink){
   c.beginPath();c.moveTo(-6+16*side,10-side)
   c.quadraticCurveTo(1+13*side,14-side,7+9*side,8+4*side)
   c.strokeStyle=ink;c.lineWidth=1.9;c.stroke()
+  c.restore()
 }
 function spirit(p,i){
   const still=prefs.still,walk=p.walk||0,phase=p.stride||0
@@ -768,8 +789,8 @@ function spirit(p,i){
   const side=Math.abs(turn),direction=side<.04?1:Math.sign(turn)
   const rise=p.rise||0,air=p.air||0,fall=Math.max(0,-rise)
   const wave=still?0:Math.sin(t*12+i*2)*1.6+Math.sin(t*19)*.7
-  const land=still?0:Math.sin((p.land||0)*Math.PI/8)
-  const bob=still?0:Math.abs(Math.sin(phase))*walk*1.8+Math.sin(t*4+i)*.85*(1-walk)
+  const land=still?0:Math.max(0,((p.land||0)-3)/5)*.66
+  const bob=still?0:Math.abs(Math.sin(phase))*walk*.68+Math.sin(t*4+i)*.75*(1-walk)
   const hip=-9+land*2-bob*.5,skin=i?'#02b4ed':'#e20701'
   c.save();c.translate(p.x,p.y);c.scale(direction,1)
   c.lineCap='round';c.lineJoin='round'
@@ -778,18 +799,18 @@ function spirit(p,i){
   const swing=Math.sin(phase)*walk
   for(const j of [-1,1]){
     const lift=Math.max(0,j*Math.cos(phase))*walk
-    const foot=j*(3.4*(1-side)+6*swing+air*3)-lift*4
-    limb(j*2*(1-side),hip,foot*.45+3*side,hip+3,foot,-2.5-lift*6-air*(j===1?1:5),skin,3.3)
+    const foot=j*(3.4*(1-side)+6.3*swing)+side*air*(j>0?2:-7)-lift*6
+    limb(j*2*(1-side),hip,foot*.45+side*(3+lift*5+air*2),hip+3,foot,-2.5-lift*7-air*(j===1?1:6),skin,3.3)
   }
   const chest=hip-10+1.8*land,lean=side*(p.push?5:2)
   limb(lean,chest,lean,hip,0,hip,skin,9-side*4)
   for(const j of [-1,1]){
     const casting=p.cast>0&&j===1
-    const x=lean+j*(4-side*3),reach=casting?18:p.push?13:j*((1-side)*(4+air*4)-swing*6)
+    const x=lean+j*(4-side*3),reach=casting?18:p.push?13:j*((1-side)*(4+air*4)-Math.sin(phase-.34)*walk*6)-air*side*5
     limb(x,chest,x+reach*.6,chest+4,x+reach,chest+(casting?-3:p.push?1:8)-air*4-Math.abs(swing)*2,skin,2.7)
   }
   c.translate(lean+side*1.5,chest-20-bob*.5+land)
-  const pitch=limit(-rise*(i?.64:.91)*side,-1,1)
+  const pitch=limit(-rise*(i?.79:1.16)*side,-1.08,1.18)
   if(i)ponytail(side,Math.max(0,rise),fall,wave)
   if(!i)flame(side,pitch,wave)
   c.rotate(pitch)
@@ -799,11 +820,11 @@ function spirit(p,i){
     fringe(side)
   }
   const blink=still?1:limit(Math.abs(((t+i*1.71)%4.3)-3.73)*21,.12,1)
-  face(i,side,blink)
+  face(i,side,blink,(1-side)*fall)
   c.restore()
 }
 
-﻿const ruins=new Image()
+const ruins=new Image()
 ruins.src='ruins.png'
 let foliage,stones,scenery,sceneryLevel
 const roomLooks=[
@@ -1013,31 +1034,52 @@ function roomTime(s){
   c.fillText(timerText(s.ticks),canvas.width/2,30)
   c.restore()
 }
+function waveOffset(seconds,type){
+  // Five distinct drawings per cycle. Lava and mud run against the water.
+  const frame=Math.floor(seconds*(type===1?12.5:25/3))
+  return (type===1?1:-1)*(frame%5)*7
+}
 function pool(x,y,w,i){
-  const deep=[13,13,14][i],rim=Math.min(21,w*.18)
+  const depth=16,rim=Math.min(23,w*.19),offset=waveOffset(t,i)
   c.save();c.translate(x,y)
-  c.beginPath();c.moveTo(0,0)
-  const count=Math.max(4,Math.round(w/25)),span=w/count
-  for(let j=0;j<count;j++){
-    const wave=.75*Math.sin(t*2.65+j*1.52+x)
-    c.quadraticCurveTo((j+.47)*span,2.9+wave,span*(j+1),j===count-1?0:-1+wave)
+  c.beginPath();c.moveTo(-3,-4);c.lineTo(w+3,-4);c.lineTo(w,0)
+  c.lineTo(w-rim,depth);c.lineTo(rim,depth);c.lineTo(0,0);c.closePath();c.clip()
+  function layer(z,color){
+    c.beginPath();c.moveTo(offset-35,z-2)
+    for(let j=offset-35;j<=w;j+=35)c.quadraticCurveTo(j+17.5,z+4.2,j+35,z-2)
+    c.lineTo(w+40,depth+2);c.lineTo(-36,depth+2);c.closePath()
+    c.fillStyle=color;c.fill()
+    c.strokeStyle=z?'#dc3204':'#090e02';c.lineWidth=z?.7:1.6;c.stroke()
   }
-  c.lineTo(w-rim,deep);c.lineTo(rim,deep);c.closePath()
-  outline(['#ff5a0b','#2c7981','#197405'][i],1.5)
-  if(i===0){
-    c.beginPath();c.moveTo(8,5)
-    for(let j=1;j<=count;j++)c.quadraticCurveTo((j-.5)*span,11,j*span-7,6)
-    c.lineTo(w-rim,deep-1);c.lineTo(rim,deep-1);c.closePath();c.fillStyle='#ef2207';c.fill()
-  }else{
-    c.beginPath();c.moveTo(rim,deep-2);c.lineTo(w-rim,deep-2)
-    c.strokeStyle=i===1?'#1b5962':'#19590e';c.lineWidth=2;c.stroke()
-    c.beginPath();c.moveTo(span+3,2);c.lineTo(span+11,3)
-    c.strokeStyle=i===1?'#679990':'#508a16';c.lineWidth=1.1;c.stroke()
+  layer(0,['#ff7207','#2c7981','#228004'][i])
+  if(!i)layer(8,'#f31c03')
+  c.restore()
+  c.save();c.translate(x,y)
+  c.beginPath();c.moveTo(0,0);c.lineTo(rim,depth);c.lineTo(w-rim,depth);c.lineTo(w,0)
+  c.strokeStyle='#100d02';c.lineWidth=1.6;c.stroke();c.restore()
+}
+function dust(s){
+  if(prefs.still)return
+  for(let i=0;i<6;i++){
+    const life=(t*.26+i*.391)%1,seed=Math.floor(t*.26+i*.391)*19+i*47+s.level
+    const x=65+rand(seed+6)*(canvas.width-130),y=77+rand(seed+11)*(canvas.height-128)-life*45
+    const strength=Math.sin(Math.PI*life)**5
+    if(strength<.04)continue
+    c.save();c.globalAlpha=strength*.67
+    halo(x,y,36,'#fffee285');oval(x,y,1.65,1.65,'#fffde4');c.restore()
+  }
+}
+function vapor(p,remaining){
+  const u=1-remaining/33
+  c.save();c.globalAlpha=Math.pow(1-u,.72)*.83
+  for(let j=0;j<8;j++){
+    const x=p.x+Math.sin(j*4.25)*(11+u*29),y=p.y-20-u*(35+rand(j+1)*36)
+    halo(x,y,30,'#e4e1d595')
   }
   c.restore()
 }
 function jewel(x,y,i){
-  const v=Math.sin(t*2.1+x)*.85
+  const v=0
   c.save();c.translate(x,y+v)
   halo(0,0,32,i?'#00acdb4b':'#db30003d')
   c.beginPath();c.moveTo(-20,-6);c.lineTo(-13,-16);c.lineTo(13,-16);c.lineTo(20,-6);c.lineTo(0,17);c.closePath();c.clip()
@@ -1064,13 +1106,14 @@ const stone=new Image()
 stone.src='forest.png'
 function forestMasonry(){
   c.save();c.translate(-275,0)
-  ashlar([[305,1017],[1400,1017],[1506,909],[1626,909],[1626,1050],[292,1050]],1)
+  ashlar([[305,1017],[1520,1017],[1520,930],[1541,909],[1626,909],[1626,1050],[292,1050]],1)
   ashlar([[282,877],[730,877],[726,910],[282,910]],2)
-  ashlar([[281,735],[873,735],[943,806],[1440,806],[1456,837],[903,837],[835,768],[281,768]],4)
+  ashlar([[281,735],[873,735],[943,806],[1440,806],[1456,837],[1220,837],[1185,870],[1154,870],[1127,837],[903,837],[835,768],[281,768]],4)
   ashlar([[447,560],[975,560],[1011,595],[1626,595],[1626,730],[1540,730],[1451,650],[1396,628],[942,628],[902,593],[447,593]],5)
-  ashlar([[288,420],[942,420],[1011,347],[1210,347],[1283,420],[1433,420],[1470,456],[1470,488],[1415,488],[1388,453],[289,453]],7)
+  ashlar([[288,278],[483,278],[483,420],[942,420],[1011,347],[1210,347],[1283,420],[1433,420],[1470,456],[1470,488],[1415,488],[1388,453],[289,453]],7)
+  ivy(8,378,267,1.15,true);ivy(9,317,354,1.4)
   ashlar([[646,171],[766,171],[835,242],[1626,242],[1626,275],[770,275],[770,347],[696,347],[696,205],[636,205]],6)
-  for(const [j,x,y] of [[4,440,870],[0,660,868],[5,307,729],[8,814,733],[7,1031,797],[10,1360,799],[6,456,553],[0,745,550],[8,951,563],[5,1318,587],[6,544,412],[1,803,416],[9,990,357],[2,1226,373],[1,1410,416],[0,647,167],[5,697,299],[8,945,229],[1,1290,236],[8,758,1004],[2,1090,1010],[8,1480,925]])
+  for(const [j,x,y] of [[4,440,870],[0,660,868],[5,307,729],[8,814,733],[7,1031,797],[10,1360,799],[6,456,553],[0,745,550],[8,951,563],[5,1318,587],[6,544,412],[1,803,416],[9,990,357],[2,1226,373],[1,1410,416],[0,647,167],[5,697,299],[8,945,229],[1,1290,236],[8,758,1004],[2,1090,1010],[8,1530,905]])
     ivy(j,x,y,1.2)
   for(const i of [0,1])for(let y=10;y<1050;y+=172)relief(ruins,841,134,16,145,i?1615:288,y,19,175,!i)
   c.restore()
@@ -1083,12 +1126,27 @@ function forestPaint(s){
   if(!ruinsBackdrop(forestLevel,0))return
   roomTime(s)
   c.save();c.translate(-275,0)
-  pool(918,1017,153,0);pool(1194,1017,147,1);pool(1131,806,147,2)
-  if(s.ticks<161&&prefs.hints){
-    c.save();c.font='small-caps 29px Georgia';c.textAlign='left'
-    c.shadowColor='#030200';c.shadowBlur=3;c.fillStyle='#eec445'
-    c.fillText('Watergirl   A  W  D',425,833)
-    c.fillText('Fireboy   ?  ?  ?',425,977);c.restore()
+  dust(s)
+  if(prefs.hints){
+    c.save();c.font='small-caps 34px Georgia';c.textAlign='center'
+    c.shadowColor='#030200';c.shadowBlur=4;c.strokeStyle='#150f03';c.lineWidth=3.5
+    function hint(str,x,y,color='#f9d976'){
+      c.strokeText(str,x,y);c.fillStyle=color;c.fillText(str,x,y)
+    }
+    const [red,blue]=s.players
+    if(blue.y>=790&&blue.x<1450){
+      hint('Use',483,815);hint('A W D',578,815,'#91ddff');hint('to',660,815)
+      hint('move Watergirl',571,857)
+    }
+    if(red.y>880&&red.x<1450){
+      hint('Use',483,955);hint('\u2190 \u2191 \u2192',576,955,'#ff5836');hint('to',665,955)
+      hint('move Fireboy',571,997)
+    }
+    if(s.players.some(p=>p.y>875&&p.x>490))hint('Never mix fire and water!',1170,915)
+    if(s.players.some(p=>p.on==='bridge'&&p.x>800))hint('Green mud kills them both',1150,710)
+    if(s.players.some(p=>p.on==='bridge'&&p.x<=800))hint('Walk past the lever',833,683)
+    if(s.players.some(p=>p.on==='middle'&&p.x<870))hint('Hold the plate for your partner',853,493)
+    c.restore()
   }
   forestLevel.gems.forEach(([x,y,type],j)=>{if(!(s.gems&1<<j))jewel(x,y,type)})
   forestLevel.doors.forEach(([x,y],i)=>exitDoor(x,y,i,s.gems===255))
@@ -1096,12 +1154,18 @@ function forestPaint(s){
   c.drawImage(stone,308,560,140,34,308,s.yellow,140,34)
   c.drawImage(stone,1470,455,143,35,1470,s.purple-1,143,35)
   c.drawImage(stone,1047,277,72,70,s.crate-36,upper(s.crate)-70,72,70)
-  c.save();c.translate(607,735);c.scale(s.lever?-1:1,1)
+  if(s.lever)halo(375,s.yellow+16,82,'#ffe12065')
+  if(s.pressed)halo(1540,s.purple+16,84,'#ff43ef7a')
+  c.save();c.translate(607,735);c.rotate(-1.19*(s.handle||0))
+  c.beginPath();c.moveTo(-7,0);c.lineTo(14,-41);c.lineTo(14,-52)
+  c.lineTo(35,-52);c.lineTo(35,-26);c.lineTo(11,0);c.closePath();c.clip()
   c.drawImage(stone,596,683,45,54,-11,-52,45,54);c.restore()
+  if(s.lever)halo(577,695,22,'#fff32ccc')
   c.drawImage(stone,571,730,77,24,571,730,77,24)
   const solids=terrain(s)
   for(const [j,p] of s.players.entries()){
-    c.save();if(s.reset)c.globalAlpha=s.reset/30
+    if(s.reset&&s.lost===j){vapor(p,s.reset);continue}
+    c.save()
     let room=110
     for(const [,a,b,,bottom] of solids){
       if(p.x<a||p.x>b)continue
@@ -1114,6 +1178,7 @@ function forestPaint(s){
     spirit({...p,x:0,y:0},j)
     c.restore()
   }
+  for(const a of forestLevel.pools)pool(...a)
   c.restore()
 }
 function drawLevel(s){
@@ -1957,7 +2022,7 @@ function frame(now){
       if(state.gems!==gems)tone(810)
       else if(state.deaths!==deaths){tone(95,.38);notify(state.solo?'Try again':'Try again · Crystals saved',1.4)}
       else if(locks!==state.locks||lever!==state.lever)tone(360,.28)
-      else if(state.players.some((p,i)=>grounded[i]&&p.vy< -480))tone(240,.1)
+      else if(state.players.some((p,i)=>grounded[i]&&!p.ground&&p.vy<0))tone(240,.1)
       if(state.won&&!won){tone(550);setTimeout(()=>tone(720),120);setTimeout(()=>tone(940),240)}
       publish=true
     }else if(tick%6===0)sendKeys()

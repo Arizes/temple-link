@@ -49,7 +49,7 @@ function fresh(level=0){
 }
 function animate(p,keys){
   const moving=Math.abs(p.vx)
-  p.stride=((p.stride||0)+(p.ground?moving/60/13:0))%(Math.PI*2)
+  p.stride=((p.stride||0)+(p.ground?moving/60/12.4:0))%(Math.PI*2)
   if(!p.ground)p.flight=true
   if(p.ground&&p.flight){p.land=8;p.flight=false}
   else p.land=Math.max(0,(p.land||0)-1)
@@ -60,7 +60,7 @@ function animate(p,keys){
   p.walk=approach(p.walk||0,p.ground?Math.min(1,moving/220):0,.32)
   p.lean=approach(p.lean||0,p.vx/300,.26)
   p.air=approach(p.air||0,p.ground?0:1,.4)
-  p.rise=approach(p.rise||0,p.ground?0:Math.max(-1,Math.min(1,-p.vy/330)),.28)
+  p.rise=approach(p.rise||0,p.ground?0:Math.max(-1,Math.min(1,-p.vy/380)),p.ground?.54:.48)
 }
 
 function simulate(s,inputs){
@@ -118,7 +118,7 @@ function simulateStep(s,inputs){
     })
     for(const [x,y,w,type] of l.pools){
       if(i!==type && p.ground&&p.y===y&&p.x>x+3&&p.x<x+w-3){
-        s.deaths++;s.reset=33;return
+        s.deaths++;s.reset=33;s.lost=i;return
       }
     }
     l.gems.forEach(([x,y,type],j)=>{

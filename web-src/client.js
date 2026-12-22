@@ -486,7 +486,7 @@ function frame(now){
       if(state.gems!==gems)tone(810)
       else if(state.deaths!==deaths){tone(95,.38);notify(state.solo?'Try again':'Try again · Crystals saved',1.4)}
       else if(locks!==state.locks||lever!==state.lever)tone(360,.28)
-      else if(state.players.some((p,i)=>grounded[i]&&p.vy< -480))tone(240,.1)
+      else if(state.players.some((p,i)=>grounded[i]&&!p.ground&&p.vy<0))tone(240,.1)
       if(state.won&&!won){tone(550);setTimeout(()=>tone(720),120);setTimeout(()=>tone(940),240)}
       publish=true
     }else if(tick%6===0)sendKeys()

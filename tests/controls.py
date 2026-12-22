@@ -32,7 +32,7 @@ with sync_playwright() as p:
       }
       requestAnimationFrame(sample)
     }""")
-    page.wait_for_timeout(500)
+    page.wait_for_function('samples.filter(row=>row.every(Boolean)).length>=10')
     page.keyboard.down('ArrowUp')
     page.keyboard.down('w')
     page.wait_for_timeout(1150)

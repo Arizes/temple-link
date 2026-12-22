@@ -34,7 +34,7 @@ function rand(k){return (Math.sin(k*435.2+15)*43758.54%1+1)%1}
 function gate([x,y,gx,gy],idx,s){
   const up=(s.locks|s.pressed)&1<<idx,locked=s.locks&1<<idx
   switchPlate(x,y,up)
-  label(locked?'?':String(idx+1),x,y-22,16,locked?'#bde897':'#ffdc6e')
+  label(locked?'\u2713':String(idx+1),x,y-22,16,locked?'#bde897':'#ffdc6e')
   const h=Math.min(136,gy-32)
   if(!up){
     portcullis(gx-12,gy-h,h)
@@ -61,14 +61,15 @@ function paint(s){
   if(!ruinsBackdrop(l,s.level))return
   roomTime(s)
   const open=s.gems===(1<<l.gems.length)-1&&s.locks===(1<<(l.gates||[]).length)-1
-  l.pools.forEach(a=>pool(...a))
+  dust(s)
   l.doors.forEach(([x,y],i)=>exitDoor(x,y,i,open))
   l.gems.forEach((a,i)=>{if(!(s.gems&1<<i))jewel(...a)})
   l.gates?.forEach((a,i)=>gate(a,i,s))
   s.players.forEach((p,i)=>{
-    if(s.reset){c.save();c.globalAlpha=s.reset/33}
-    spirit(p,i)
-    if(s.reset)c.restore()
+    if(s.reset&&s.lost===i){vapor(p,s.reset);return}
+    const fluid=l.pools.find(([x,y,w,type])=>i===type&&p.ground&&p.y===y&&p.x>x&&p.x<x+w)
+    spirit(fluid?{...p,y:p.y+basinDepth(p.x,fluid[0],fluid[2])}:p,i)
     if(!s.ticks)label(i?'WATERGIRL':'FIREBOY',p.x,p.y-99,13,light[i])
   })
+  l.pools.forEach(a=>pool(...a))
 }
