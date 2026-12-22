@@ -2,56 +2,81 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Temple Link · Forest Temple</title>
-<link rel="stylesheet" href="style.css?v=11">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Temple Link · Fireboy & Watergirl</title>
+<link rel="stylesheet" href="game.css?v=20">
 <script defer src="peer.js"></script>
-<script defer src="play.js?v=11"></script>
+<script defer src="temple.js?v=20"></script>
 </head>
 <body>
-<header>
-  <h1><svg width="44" height="34" viewBox="0 0 44 34" aria-hidden="true"><path fill="#ff9366" d="M0 17 12 1 24 17 12 33Z"/><path fill="#59e3e9" d="M20 17 32 1 44 17 32 33Z"/><path fill="#fff3ce" d="M11 17 22 5 33 17 22 29Z"/><path fill="#073c42" d="m17 17 5-6 5 6-5 6Z"/></svg>Temple Link</h1>
-  <button id="online"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></svg>Online co-op</button>
-</header>
 <main>
-  <div id="stage">
-    <div id="game">
-      <div class="mark"><i></i><i></i></div>
-      <div class="series">Fireboy &amp; Watergirl</div>
-      <h2>Forest Temple</h2>
-      <a id="play" href="https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M3 1L17 9 3 17Z"/></svg>Play on Coolmath &#8599;</a>
-      <p>Two players &middot; One keyboard</p>
-    </div>
-    <video hidden id="remote" autoplay muted playsinline></video>
-  </div>
-  <div id="bar">
-    <div id="keys"><span class="fire">Fireboy <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd></span><span class="water">Watergirl <kbd>A</kbd><kbd>W</kbd><kbd>D</kbd></span></div>
-    <button id="help">How to play</button>
-    <button hidden id="full" title="Fullscreen" aria-label="Fullscreen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
-  </div>
+<div id="stage" class="forest">
+<canvas width="1370" height="1050" tabindex="0" aria-label="Fireboy and Watergirl. Fireboy uses the arrow keys. Watergirl uses A W D."></canvas>
+<div class="hud">
+<button id="levels" title="Select a level"><span></span></button>
+<div id="score"><i></i><b id="red"></b><i></i><b id="blue"></b></div>
+<button id="pause" title="Pause and settings (Esc)" aria-label="Pause and settings"><svg viewBox="0 0 24 24"><path d="M4 3h5v18H4zM15 3h5v18h-5z"/></svg></button>
+</div>
+<div id="remotePause" hidden>Paused by Fireboy</div>
+<div id="toast" hidden role="status"></div>
+<div id="win" hidden><div><span id="time"></span><h2>Temple cleared</h2><button id="next">Next temple</button></div></div>
+<div id="touch"><div id="pad1"></div><div id="pad0"></div></div>
+</div>
+<div class="bar">
+<button id="online"><span>Online co-op</span></button>
+<span id="mode">Local &middot; 2 players</span>
+<button id="help" title="How to play">Controls</button>
+<button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+<button id="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-.3 2.3 3.6-1.5 2v3.4l1.5 2-2.3 3.6-2-.3-2 1-1 2h-4l-1-2-2-1-2 .3-2.3-3.6 1.5-2v-3.4l-1.5-2L5 4.7 7 5Z"/></svg></button>
+</div>
+<footer><span id="hint"></span><button id="back" hidden>Play locally</button></footer>
 </main>
-<footer><span>Fireboy and Watergirl 1 · Forest Temple</span><a href="https://github.com/Arizes/temple-link" target="_blank" rel="noopener">GitHub &#8599;</a></footer>
-<dialog id="onlineDialog">
-  <form method="dialog"><button id="close" aria-label="Close">×</button></form>
-  <h2>Online co-op</h2>
-  <p id="message" role="status">Join as Watergirl from this browser. The host plays Fireboy.</p>
-  <div id="options">
-    <button id="search">Find a host</button>
-    <form id="enter"><input id="code" aria-label="Room code" maxlength="8" minlength="8" placeholder="Room code" required autocomplete="off"><button>Join</button></form>
-    <details><summary>Host a game</summary>
-    <p>On desktop Chrome or Edge, extract the <a href="Temple-Link-Host.zip?v=11">host extension</a>. Open Extensions, turn on Developer mode, then select Load unpacked and choose the extracted folder.</p>
-    <p>Open <a href="https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple" target="_blank" rel="noopener">Forest Temple on Coolmath</a>. In Temple Link, select “Host online” to queue or “Invite a friend” to get a room code. No server setup needed.</p></details>
-    <small>Online play uses PeerJS. A direct connection can reveal your IP address to your partner. Only the game picture and movement keys are shared.</small>
-  </div>
-  <button id="cancel" hidden>Cancel search</button>
-</dialog>
-<dialog id="instructions">
-  <form method="dialog"><button class="dismiss" aria-label="Close">&times;</button></form>
-  <h2>How to play</h2>
-  <p>Choose Play on Coolmath to open the game in a new tab. Press Play and select the glowing gem at the bottom of the map.</p>
-  <p><strong class="fire">Fireboy</strong> moves with the left and right arrows and jumps with the up arrow. He can walk through lava.</p>
-  <p><strong class="water">Watergirl</strong> moves with A and D and jumps with W. She can walk through water.</p>
-  <p>Stay out of green pools. Hold switches for each other and get both players to their matching doors.</p>
+<dialog>
+<form method="dialog"><button aria-label="Close" id="close">&times;</button></form>
+<section id="prefs">
+<h2>Settings</h2>
+<label>Sound effects <input type="range" min="0" max="100" id="volume"></label>
+<label>Show hints <input type="checkbox" id="hints"></label>
+<label>Touch controls <input type="checkbox" id="buttons"></label>
+<label>Reduced motion <input type="checkbox" id="still"></label>
+<button class="accent" id="save">Back to game</button>
+</section>
+<section id="paused">
+<h2>Paused</h2>
+<button class="accent" id="continue">Resume</button>
+<button id="restart">Restart level</button>
+<button id="pick">Choose level</button>
+<button id="customize">Settings</button>
+<button id="match">Multiplayer</button>
+</section>
+<section id="instructions">
+<div class="faces"><canvas id="face0" width="72" height="90"></canvas><canvas id="face1" width="72" height="90"></canvas></div>
+
+<h2>How to play</h2>
+<p>Play together on one keyboard or move the two characters in turn. You can start immediately.</p>
+<p><strong class="tide">Watergirl</strong> moves with A and D and jumps with W. Walk through blue pools and collect blue crystals.</p>
+<p><strong class="fire">Fireboy</strong> moves with the arrows and jumps with ↑. Walk through lava and collect red crystals.</p>
+<p>Jump over green pools. In Forest Temple, cross the lever to move the yellow lift. Stand on a purple switch to lower the other lift for your partner. Push the crate below the high ledge and jump from it.</p>
+<p>Collect every crystal and stand together at your matching doors. In the other temples, hold a numbered plate until your partner crosses its gate. Use S or ? to drop through a ledge. Press R to restart.</p>
+<button id="resume" class="accent">Play locally</button>
+</section>
+<section id="choose"><h2>Select temple</h2><div id="list"></div></section>
+<section id="lobby">
+<h2>Online co-op</h2>
+<p id="status" role="status"></p>
+<div id="actions">
+<button id="find" class="accent">Find a partner</button>
+<button id="invite">Create private room</button>
+<form id="enter"><input id="code" placeholder="Room code" aria-label="Room code" maxlength="8" minlength="8" required autocomplete="off"><button>Join</button></form>
+<small>PeerJS connects both browsers directly. Your partner may be able to see your IP address.</small>
+</div>
+<div id="waiting" hidden>
+<output></output>
+<button id="copy" hidden>Copy invite link</button>
+<button id="stay" class="accent">Keep playing while waiting</button>
+</div>
+<button id="local">Two players on this device</button>
+</section>
 </dialog>
 </body>
 </html>

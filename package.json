@@ -4,9 +4,10 @@
   "description": "",
   "main": "server.cjs",
   "scripts": {
-    "test": "node --test tests/relay.test.cjs",
+    "test": "node --test tests/relay.test.cjs tests/forest.cjs tests/temples.cjs",
     "start": "node server.cjs",
-    "build": "node build.cjs"
+    "build": "node build.cjs",
+    "game": "node game-build.cjs"
   },
   "keywords": [],
   "type": "commonjs",

@@ -1,39 +1,32 @@
-# Temple Link
+﻿# Temple Link
 
-[Open Temple Link in your browser](https://arizes.github.io/temple-link/)
+[Play in your browser](https://arizes.github.io/temple-link/)
 
-**One keyboard.** Choose Play on Coolmath. The original Forest Temple opens in another tab. No installation is required.
+The game opens in local two-player mode. You can play alone by switching between the two sets of keys. No account, download or extension is required.
 
-**Online guest.** Choose Online co-op and Find a host, or enter the eight-character code from your host. Keep the tab active. Use A, W and D to move and jump. The guest sees video without audio. Select Leave game to disconnect.
+| Character | Move | Jump |
+| --- | --- | --- |
+| Fireboy | Left and right arrows | Up arrow |
+| Watergirl | A and D | W |
 
-**Online host.** Extract the [host extension](https://arizes.github.io/temple-link/Temple-Link-Host.zip). In desktop Chrome or Edge, open Extensions, enable Developer mode and click Load unpacked. Select the extracted folder. Open [Forest Temple on Coolmath](https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple). Choose Host online or Invite a friend in the Temple Link panel. Click Play and use the arrow keys.
+Use the gold pause button or Esc to pause. Settings control sound volume, hints, touch buttons and reduced motion. Your browser remembers these choices.
 
-The browser guest and host extension use PeerJS signaling and WebRTC. Direct connections can expose IP addresses to the other player. Some networks block them. Only one public host can wait at a time. Private codes work independently of that slot. A host running the older Windows release needs to install the current host extension for browser guests.
+## Play online
 
-The game runs on Coolmath. GitHub Pages serves the lobby and guest player. This repository contains no original game files.
+Both players open **Online co-op** and choose **Find a partner**. You can keep playing locally while you wait. When you match, the first player controls Fireboy and the second plays Watergirl in the first player's current level.
 
-## Windows and LAN mode
+For a private game, choose **Create private room** and send your partner the link or eight-character code. They can open the link and press **Join**. If a partner disconnects, both characters become available locally.
 
-[Download the optional Windows x64 bundle](https://github.com/Arizes/temple-link/releases/download/v1.0.0/Temple-Link-Windows.zip). In this mode both players use the extension and one computer runs the relay.
+PeerJS provides signaling. A WebRTC connection sends controls and game state directly between browsers. It can reveal your IP address to your partner. Some networks block direct connections.
 
-1. Extract the ZIP. In Chrome, open chrome://extensions. In Edge, open edge://extensions. Turn on Developer mode, choose Load unpacked and select the extracted extension folder. Expand Local server play if that option appears. Use a recent desktop version. Keep that folder in place.
-2. On one Windows x64 computer, run Start LAN.cmd for a trusted home network or Start Tailscale.cmd for computers connected through the same Tailscale network. Leave the console open. For a test in two tabs on one PC, run TempleLink.exe instead.
-3. Both players click the Temple Link extension icon to open Forest Temple. Let the game load. Expand Matchmaking server on the right and enter the same address printed in the server window. For a two-tab test, leave the default address in place.
-4. Both players choose Find a partner. The first waiting player hosts. For a private game, the host chooses Create private room and shares the eight-character code. The guest enters the code and clicks Join. A room code works only on the server that created it.
-5. The host clicks Play, picks a level and uses the arrow keys. The guest uses A and D to move and W to jump. Keep the game visible. The guest can expand the + button to leave. Leaving ends the session for both players.
+## The six levels
 
-The default address works only on the same PC. A LAN server uses plain WebSockets, so keep it on a trusted network. If Windows Firewall prompts, allow only the intended private network. Do not forward port 8787 to the internet. Close the console to stop the server.
+The first room adapts the supplied Forest Temple screenshot and character artwork. Collect all eight diamonds and bring both players to their matching doors. Use the gold lever, purple switches and crate to get there. The other five rooms are new layouts. Hold a numbered plate until your partner crosses the corresponding gate. Press S or Down to drop through a ledge in these rooms.
 
-## Troubleshooting
-
-If the panel is missing, reload the page after installing the extension. If the game takes time to load, wait for the Play button before joining. The panel expects the current Coolmath embed and may need an update if the site changes it. The guest should keep the panel collapsed while playing. If the video freezes, keep both tabs in front and leave and rejoin. Frame rate depends on the host's browser and network.
-
-## Self-hosted WebSocket queue
-
-No public server is bundled or deployed. To run a shared queue, host the supplied Node server behind a TLS reverse proxy that supports WebSocket upgrades on /pair. Set HOST and PORT for the private listening interface. Start with npm ci --omit=dev and npm start. Give everyone the same wss:// address ending in /pair. The health endpoint is /health.
-
-The relay accepts up to 128 connections. Anyone with access to that relay can enter the queue. It has no accounts or moderation. For a private group, keep access limited to that group's network.
+This is a browser adaptation built from supplied artwork. It does not include the original game executable.
 
 ## Development
 
-The source archive includes the relay, the Chrome extension, and tests. Run npm ci and npm test. On Windows x64 with Node 26.12.1, run npm run build to generate dist/TempleLink.exe and dist/extension. With that executable listening on its default port, run python tests/extension.py with Playwright and Chromium installed. The test uses a local simulated canvas. It makes no requests to the game site.
+Run `npm ci` and `npm run game` to rebuild the browser script from `web-src`. GitHub Pages serves `docs`. Run `npm test` for the six level walkthroughs and legacy relay test. With Playwright and Chromium installed, run `python tests/game.py` to test two browser sessions. The matchmaking test uses the PeerJS signaling service.
+
+The Windows release and extension are legacy tools for an earlier version of the project. The browser game runs independently of both.
