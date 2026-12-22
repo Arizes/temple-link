@@ -10,3 +10,4 @@ __pycache__/
 .env*
 *.log
 .taste-skill/
+!docs/Temple-Link-Host.zip
