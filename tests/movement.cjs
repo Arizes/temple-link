@@ -16,7 +16,7 @@ const jump=(s,keys)=>{
 }
 test('two held jumps under the spawn floors never transfer between rooms',()=>{
   const s=fresh()
-  assert.deepEqual(jump(s,[2,2]),[43,23])
+  assert.deepEqual(jump(s,[2,2]),[43,26])
   advance(s,90,[2,2])
   assert.deepEqual(s.players.map(p=>[p.y,p.on,p.ground]),[[1017,'base',true],[877,'start',true]])
 })
@@ -31,21 +31,34 @@ test('both bodies match through takeoff, apex, fall, landing and jump release',(
     peak=Math.min(peak,a.y)
     if(frame===8)assert.ok(a.rise>0)
     if(frame===48)assert.ok(a.rise<0)
-    if(frame===57)assert.equal(a.land,8)
+    if(frame===63)assert.equal(a.land,8)
   }
-  assert.equal(Math.round(1017-peak),121)
+  assert.equal(Math.round(1017-peak),115)
   assert.equal(s.players[0].land,0)
   assert.equal(s.players[0].y,1017)
 })
 test('speed ramps, braking, momentum, reversing, wall stops and opposed input',()=>{
   const s=fresh(),p=s.players[0]
-  advance(s,10,[4,4]);assert.equal(p.vx,140)
-  advance(s,50,[4,4]);assert.equal(p.vx,278)
+  advance(s,10,[4,4]);assert.equal(p.vx,110)
+  advance(s,50,[4,4]);assert.equal(p.vx,270)
   const x=p.x
-  advance(s,16,[5,5]);assert.equal(p.vx,0);assert.ok(Math.abs(p.x-x-27)<.01)
+  advance(s,16,[5,5]);assert.equal(p.vx,0);assert.ok(Math.abs(p.x-x-25.4)<.01)
   advance(s,90,[1,1]);assert.equal(p.x,321);assert.equal(p.vx,0)
   advance(s,200,[1,1]);assert.equal(p.y,1017)
-  advance(s,1,[4,0]);assert.equal(p.vx,14)
+  advance(s,1,[4,0]);assert.equal(p.vx,11)
+})
+test('both profiles follow motion, retain stride in flight and face forward after braking',()=>{
+  const s=fresh()
+  for(const p of s.players)Object.assign(p,{x:790,y:1017,on:'base'})
+  advance(s,5,[4,4])
+  for(const p of s.players)assert.ok(p.turn>.98)
+  const stride=s.players[0].stride
+  advance(s,6,[6,6])
+  for(const p of s.players){assert.equal(p.stride,stride);assert.ok(p.rise>.7)}
+  advance(s,38)
+  for(const p of s.players){assert.ok(p.rise<0);assert.ok(Math.abs(p.turn)<.01)}
+  advance(s,32,[1,1])
+  for(const p of s.players)assert.ok(p.turn<-.98)
 })
 test('grounded movement follows ramps in both directions without accidental jumps',()=>{
   const s=fresh(),p=s.players[0]

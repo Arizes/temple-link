@@ -71,6 +71,17 @@ with sync_playwright() as p:
     b.wait_for_selector('#remotePause:visible')
     a.click('#continue')
     b.wait_for_selector('#remotePause:visible',state='hidden')
+    a.evaluate("""() => {
+        Object.defineProperty(document,'hidden',{configurable:true,value:true})
+        document.dispatchEvent(new Event('visibilitychange'))
+    }""")
+    b.wait_for_selector('#remotePause:visible')
+    a.evaluate("""() => {
+        delete document.hidden
+        document.dispatchEvent(new Event('visibilitychange'))
+    }""")
+    a.click('#continue')
+    b.wait_for_selector('#remotePause:visible',state='hidden')
     b.keyboard.down('d')
     b.wait_for_timeout(650)
     b.keyboard.up('d')

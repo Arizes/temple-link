@@ -13,11 +13,11 @@ function upper(x){
 }
 const HALF=14,HEIGHT=64
 const limit=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
-function steering(p,keys,speed=278){
+function steering(p,keys,speed=270){
   const dir=Number(!!(keys&4))-Number(!!(keys&1))
   if(dir)p.facing=dir
   let change=p.ground?22:15
-  if(dir)change=p.vx*dir<0?23:p.ground?14:12
+  if(dir)change=p.vx*dir<0?23:p.ground?(speed===300?14:11):12
   if(speed===300&&dir&&(!p.ground||(keys&2)))change=50
   p.vx+=limit(dir*speed-p.vx,-change,change)
   const jump=!!(keys&2)
@@ -52,7 +52,7 @@ function forestBody(s,p,key){
   const jumped=steering(p,key)
   if(jumped){
     // The crate gives the extra height needed to clear the shelf.
-    p.vy=p.on==='crate'?-640:-510
+    p.vy=p.on==='crate'?-568:-442
     p.ground=false;p.on=null
   }
   p.push=false
@@ -102,7 +102,7 @@ function forestBody(s,p,key){
   let y=oldY
   if(p.ground&&support)y=surface(support)
   if(p.ground&&s.purple===456&&["high","purple"].includes(p.on)&&nx>1440)y=upper(nx)
-  p.vy=Math.min(820,p.vy+1040/60)
+  p.vy=Math.min(820,p.vy+820/60)
   let ny=y+p.vy/60
   let land=null
   for(const part of parts){

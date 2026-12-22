@@ -47,13 +47,16 @@ function fresh(level=0){
   return {level,players:[0,1].map(i=>({x:90+i*92,y:610,vx:0,vy:0,facing:1,ground:true,grace:5,buffer:0,held:false})),
     gems:0,locks:0,pressed:0,ticks:0,deaths:0,won:false,reset:0}
 }
-function animate(p){
+function animate(p,keys){
   const moving=Math.abs(p.vx)
-  p.stride=((p.stride||0)+(p.ground?moving/60/16:0))%(Math.PI*2)
+  p.stride=((p.stride||0)+(p.ground?moving/60/13:0))%(Math.PI*2)
   if(!p.ground)p.flight=true
   if(p.ground&&p.flight){p.land=8;p.flight=false}
   else p.land=Math.max(0,(p.land||0)-1)
   const approach=(a,b,k)=>a+(b-a)*k
+  const turning=(keys&5)===1||(keys&5)===4
+  const turn=p.push||turning&&moving?p.facing:moving>105?Math.sign(p.vx):0
+  p.turn=approach(p.turn||0,turn,.66)
   p.walk=approach(p.walk||0,p.ground?Math.min(1,moving/220):0,.32)
   p.lean=approach(p.lean||0,p.vx/300,.26)
   p.air=approach(p.air||0,p.ground?0:1,.4)
@@ -63,7 +66,7 @@ function animate(p){
 function simulate(s,inputs){
   if(s.won)return
   simulateStep(s,inputs)
-  for(const p of s.players)animate(p)
+  s.players.forEach((p,i)=>animate(p,inputs[i]))
 }
 function simulateStep(s,inputs){
   if(s.level===0)return forestTick(s,inputs)

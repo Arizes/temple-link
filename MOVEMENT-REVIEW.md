@@ -9,12 +9,18 @@ I used Reverse Engineer Anything to check the local JavaScript build and to conf
 | Scenario | Visible reference | Earlier build | Updated Forest Temple |
 | --- | --- | --- | --- |
 | Jump under the first platform | Fireboy rose about 22 canvas pixels and fell back | Passed through the stone and landed on the higher path | 43 level units of clearance and a return to the starting floor |
-| Jump after leaving the short starting ledge | Watergirl rose about 60 canvas pixels | 170 units at x = 833, up to 196 without an overhead collision | 121 units at x = 833 |
-| Sustained horizontal movement | Travel increased gradually | 370 units/s after 6 simulation steps | 278 units/s after 20 steps |
-| Release after running | About 12 to 15 canvas pixels of travel after release | About 14 level units | 27 level units |
+| Jump after leaving the short starting ledge | Watergirl rose about 60 canvas pixels | 170 units at x = 833, up to 196 without an overhead collision | 115 units at x = 833 |
+| Sustained horizontal movement | Travel increased gradually | 370 units/s after 6 simulation steps | 270 units/s after 25 steps |
+| Release after running | About 12 to 15 canvas pixels of travel after release | About 14 level units | 25.4 level units |
 | Hold jump | A single jump followed by a landing | Could land on the wrong surface | Requires release before another jump |
 
-Both characters use the same movement controller. The updated jump takes 58 simulation steps from launch through landing on level ground. The crate gives extra launch height to make the final shelf reachable. The five additional rooms retain their higher jumps, extra air control and one-way platforms because their layouts require them. These are design choices for the adaptation.
+Both characters use the same movement controller. The updated jump takes 64 simulation steps from launch through landing on level ground. The crate gives extra launch height to make the final shelf reachable. The five additional rooms retain their higher jumps, extra air control and one-way platforms because their layouts require them. These are design choices for the adaptation.
+
+## Follow-up using the supplied recording
+
+The 30 fps recording shows a roughly 868-pixel-wide playfield in its first 365 frames. The side views at frames 36, 53 and 121, the jump near frame 170 and Watergirl's motion around frames 288–314 guided the new profiles. The face turns on directional input, the legs follow distance traveled, and the flames and ponytail trail the arc. The two Watergirl jumps suggest about 31–32 video frames in the air and about 112–113 units of rise. Repeated frames, camera scale and the changing silhouette limit precision. We chose 115 units of rise to preserve the jump from the lowered yellow lift.
+
+The browser now rounds elapsed time to the nearest physics tick and carries the remainder forward. Host updates go out once after each active frame with simulation steps. In co-op, the guest blends from the visible pose on packet arrival. The host still decides contacts, pickups and resets. Real network latency still affects the guest.
 
 ## Defects and changes
 
@@ -31,3 +37,5 @@ Run `npm test` for scripted routes from spawn to both exits, movement invariants
 Run `python tests/controls.py` for rendered jumps, rightward movement, restart, pause, level navigation and a narrow viewport. Run `python tests/game.py` for settings persistence, two-browser matchmaking, disconnect recovery, private rooms, synchronized level changes and host pause. Both use Playwright Chromium. Set TEMPLE_URL to the deployed URL to run against GitHub Pages.
 
 The online tests use two browser contexts on the same machine and real signaling. They do not measure performance between distant networks or cover devices that block direct WebRTC connections.
+
+Run `python tests/render.py` for per-frame canvas calls, DOM writes and frame intervals in Chromium. The counts measure rendering work. Frame times depend on the machine and browser.

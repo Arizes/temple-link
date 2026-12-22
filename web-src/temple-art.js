@@ -91,12 +91,13 @@ function exitDoor(x,y,i,open){
   if(open)halo(x,y-40,68,hues[i]+'99')
 }
 function drawLevel(s){
-  const first=s.level===0
+  const first=!s.solo&&s.level===0
   if(canvas.width!==(first?1370:1200)){
     canvas.width=first?1370:1200
     canvas.height=first?1050:680
     $('#stage').classList.toggle('forest',first)
   }
-  if(first)forestPaint(s)
+  if(s.solo)paintTrial(s)
+  else if(first)forestPaint(s)
   else paint(s)
 }
