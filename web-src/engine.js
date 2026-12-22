@@ -73,6 +73,7 @@ function simulateStep(s,inputs){
   if(s.won)return
   const l=levels[s.level]
   if(s.reset>0){
+    s.ticks++
     if(!--s.reset){
       const old=s.players
       s.players=fresh(s.level).players
@@ -82,10 +83,12 @@ function simulateStep(s,inputs){
     return
   }
   if(s.ticks||inputs.some(Boolean))s.ticks++
+  const previouslyOpen=s.pressed
   s.pressed=0
   const gates=l.gates||[]
-  gates.forEach(([x,y],j)=>{
-    if(s.players.some(p=>Math.abs(p.x-x)<36&&p.ground&&p.y===y))s.pressed|=1<<j
+  gates.forEach(([x,y,gx,gy],j)=>{
+    const occupied=(previouslyOpen&1<<j)&&s.players.some(p=>Math.abs(p.x-gx)<28&&p.y<=gy+38&&p.y>=gy-218)
+    if(occupied||s.players.some(p=>Math.abs(p.x-x)<36&&p.ground&&p.y===y))s.pressed|=1<<j
   })
   for(let i=0;i<2;i++){
     const p=s.players[i],keys=inputs[i]
@@ -108,7 +111,7 @@ function simulateStep(s,inputs){
     gates.forEach(([, ,gx,gy,d=1],j)=>{
       if(s.locks&(1<<j)||p.y>gy+38||p.y<gy-218)return
       if(s.pressed&(1<<j)){
-        if((p.x-gx)*d>=16 && (oldX-gx)*d<16)s.locks|=1<<j
+        if((p.x-gx)*d>=16 && (oldX-gx)*d<28)s.locks|=1<<j
       }else if(Math.abs(p.x-gx)<28){
         p.x=gx+(oldX<gx?-28:28);p.vx=0
       }

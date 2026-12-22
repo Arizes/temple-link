@@ -31,31 +31,15 @@ function label(str,x,y,size,fill){
   c.font='bold '+size+'px Trebuchet MS, sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#07222ae0';c.strokeText(str,x,y);c.fillStyle=fill;c.fillText(str,x,y)
 }
 function rand(k){return (Math.sin(k*435.2+15)*43758.54%1+1)%1}
-function pool(x,y,w,i){
-  halo(x+w/2,y,91,hues[i]+'34')
-  box(x-3,y-2,w+6,22,'#06171d',7)
-  const g=c.createLinearGradient(0,y,0,y+20)
-  g.addColorStop(0,light[i]);g.addColorStop(.26,hues[i]);g.addColorStop(1,dark[i])
-  c.beginPath();c.moveTo(x,y)
-  for(let j=0;j<=w;j+=3)c.lineTo(x+j,y+2*Math.sin(t*4+j/9))
-  c.lineTo(x+w-12,y+17);c.lineTo(x+11,y+17);c.closePath();c.fillStyle=g;c.fill()
-  for(let j=0;j<6;j++){
-    const u=(j*.312+t*.6)%1
-    oval(x+10+rand(j+x)*(w-20),y-u*22,2*(1-u)+.5,2*(1-u)+.5,light[i]+'ac')
-  }
-}
 function gate([x,y,gx,gy],idx,s){
   const up=(s.locks|s.pressed)&1<<idx,locked=s.locks&1<<idx
-  const color=locked?'#9bfbb2':'#ffd66b'
-  halo(x,y-6,50,color+'57')
-  box(x-33,y-7,66,9,'#513b2b',3)
-  box(x-27,y-(up?7:13),54,7,color,3)
-  label(locked?'✓':String(idx+1),x,y-21,16,color)
-  const h=up?0:Math.min(136,gy-32)
-  box(gx-13,gy-h,26,h,'#19292a',3)
-  for(let j=0;j<h-10;j+=18)poly('#ffc357',gx-10,gy-j-2,gx+10,gy-j-10,gx+10,gy-j-17,gx-10,gy-j-9)
-  box(gx-21,gy-8,42,8,color,3)
-  if(!up){box(gx-19,gy-h-9,38,26,'#3b3930',6);label(String(idx+1),gx,gy-h+11,17,color)}
+  switchPlate(x,y,up)
+  label(locked?'?':String(idx+1),x,y-22,16,locked?'#bde897':'#ffdc6e')
+  const h=Math.min(136,gy-32)
+  if(!up){
+    portcullis(gx-12,gy-h,h)
+    label(String(idx+1),gx,gy-h+24,17,'#ffe893')
+  }
 }
 const sheet=new Image()
 
@@ -72,23 +56,10 @@ sheet.onload=()=>{
   })
 }
 sheet.src='duo.png'
-let scenery,sceneryLevel
 function paint(s){
   const l=levels[s.level]
-  if(!stone.naturalWidth)return
-  if(sceneryLevel!==l){
-    wall(c,0,0,1200,680)
-    l.ledges.forEach(a=>brick(...a,a[1]===610?72:30))
-    scenery??=document.createElement('canvas')
-    scenery.width=1200;scenery.height=680
-    scenery.getContext('2d').drawImage(canvas,0,0)
-    sceneryLevel=l
-  }else c.drawImage(scenery,0,0)
-  for(let i=0;i<43;i++){
-    const x=rand(i)*1200+Math.sin(i+t)*9,y=(rand(i+47)*680-t*8+68000)%680
-    if(l.ledges.some(([a,b,w])=>x>=a&&x<a+w&&y>=b&&y<b+(b===610?72:30)))continue
-    halo(x,y,9,'#eaff8030');oval(x,y,1.4,1.4,'#fff89fab')
-  }
+  if(!ruinsBackdrop(l,s.level))return
+  roomTime(s)
   const open=s.gems===(1<<l.gems.length)-1&&s.locks===(1<<(l.gates||[]).length)-1
   l.pools.forEach(a=>pool(...a))
   l.doors.forEach(([x,y],i)=>exitDoor(x,y,i,open))

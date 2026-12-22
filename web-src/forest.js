@@ -48,7 +48,7 @@ function terrain(s){
   ]
 }
 function forestBody(s,p,key){
-  const oldX=p.x,oldY=p.y
+  const oldX=p.x,oldY=p.y,wasOn=p.on
   const jumped=steering(p,key)
   if(jumped){
     // The crate gives the extra height needed to clear the shelf.
@@ -78,14 +78,23 @@ function forestBody(s,p,key){
     if(fromRight?oldX-HALF<right-.01:oldX+HALF>left+.01)continue
     if(id==='crate'&&p.ground&&dx&&p.on==='high'){
       const target=limit(s.crate+(nx-s.crate+(fromRight?-48:48))*.59,485,1360)
-      const blocked=s.players.some(q=>q!==p&&(
-        (q.on==='crate'&&target>620&&target<850)||
-        (q.on!=='crate'&&q.y>upper(target)-68&&q.y<upper(target)+64&&Math.abs(q.x-target)<48&&Math.abs(q.x-target)<Math.abs(q.x-s.crate))
-      ))
+      const blocked=s.players.some(q=>{
+        if(q===p)return false
+        if(q.on!=='crate')return q.y>upper(target)-68&&q.y<upper(target)+64&&Math.abs(q.x-target)<48&&Math.abs(q.x-target)<Math.abs(q.x-s.crate)
+        if(target>620&&target<850)return true
+        const cx=q.x+target-s.crate,feet=upper(target)-68
+        return terrain(s).some(([part,a,b,floor,ceiling])=>{
+          if(part==='crate'||cx+HALF<=a||cx-HALF>=b)return false
+          return [cx-HALF,cx,cx+HALF].some(u=>{
+            const at=limit(u,a,b)
+            return feet>floor(at)&&feet-HEIGHT<ceiling(at)
+          })
+        })
+      })
       const push=blocked?0:target-s.crate
       for(const q of s.players)if(q.on==='crate'){
         q.x+=push
-        q.y+=upper(target)-upper(s.crate)
+        q.y+=upper(s.crate+push)-upper(s.crate)
       }
       s.crate+=push
       nx=s.crate+(fromRight?48:-48)
@@ -123,11 +132,12 @@ function forestBody(s,p,key){
   if(ny<128){ny=128;p.vy=0}
   p.x=nx;p.y=ny;p.on=land;p.ground=!!land
   if(land){p.vy=0;p.grace=5}
-  if(land==='bridge'&&Math.abs(nx-610)<32&&Math.abs(oldX-610)>=32)s.lever=nx<oldX
+  if(land==='bridge'&&Math.abs(nx-610)<32&&(wasOn!=='bridge'||Math.abs(oldX-610)>=32)&&nx!==oldX)s.lever=nx<oldX
 }
 function forestTick(s,inputs){
   if(s.won)return
   if(s.reset>0){
+    s.ticks++
     if(!--s.reset){
       const old=s.players
       const {ticks,deaths,gems}=s
@@ -143,6 +153,7 @@ function forestTick(s,inputs){
     let delta=limit(goal-s[id],-3,3)
     const left=id==='yellow'?305:1470,right=id==='yellow'?447:1615
     for(const p of s.players){
+      if(id==='yellow'&&p.on===id&&s.yellow===560&&delta>0&&p.x+HALF>right)p.on='middle'
       if(p.on===id){
         if(id==='purple'&&p.x<1484&&s.purple>=553&&delta<0)delta=Math.max(delta,553-s.purple)
         continue

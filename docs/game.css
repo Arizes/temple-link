@@ -70,7 +70,10 @@ output{text-align:center;letter-spacing:3px;font:bold 28px Georgia;color:var(--g
 @media(max-width:680px){body{font-size:15px}main{min-width:0}.bar{gap:3px;flex-wrap:wrap;justify-content:center}.bar button{padding:4px 8px;font-size:15px;min-height:34px}#mode{min-width:100%;order:3}footer{font-size:13px}.hud{font-size:12px;padding:0;gap:0;height:21px}#score{gap:3px}#score i{width:11px;height:10px}#pause svg{width:18px;height:18px}#levels{font-size:11px}#toast{font-size:13px;width:82%}#win>div{padding:10px;width:80%}h2{font-size:26px;margin-bottom:9px}}
 @media(max-height:530px) and (orientation:landscape){main,main:has(#stage:not(.forest)){width:min(100vw,calc((100svh - 92px)*1.76));min-width:0}main:has(.forest){width:calc((100svh - 92px)*1.30476)}footer,#mode{display:none}.bar{padding:0;gap:4px;justify-content:center}.bar button{padding:3px 7px;font-size:14px;min-height:29px}#full svg,#settings svg{width:17px;height:17px}.hud{height:19px;font-size:11px}}
 
-@media(pointer:coarse){#stage:fullscreen{display:flex;flex-direction:column;justify-content:center}#stage:fullscreen canvas{width:100%;object-fit:contain;height:calc(100svh - 54px)}#stage:fullscreen #touch{width:100%}}
+.touch #stage:fullscreen{display:flex;flex-direction:column;justify-content:center}
+.touch #stage:fullscreen canvas{flex:1 1 0;min-height:0;width:100%;object-fit:contain}
+.touch #stage:fullscreen :is(#touch,#spells){flex:none;width:100%}
+@media(max-height:530px) and (orientation:landscape){.solo.touch main:has(#stage:not(.forest)){width:min(100vw,calc((100svh - 130px)*1.7647))}}
 body.home main{width:min(100vw,130.476svh);min-width:0}
 .home .bar,.home footer,.home .hud,.home #touch,body:not(.home) #home{display:none}
 body.home main{width:min(100vw,130.47svh);min-width:0}

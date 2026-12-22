@@ -66,7 +66,8 @@ with sync_playwright() as p:
     page.keyboard.press('w')
     bonus = measure('Second room')
     if 'TEMPLE_BUNDLE' not in os.environ:
-        assert forest['clips'] <= 2 and forest['hiddenWrites'] == 0
+        # Two player headroom clips plus the eight uncollected gems.
+        assert forest['clips'] <= 10 and forest['images'] < 50 and forest['hiddenWrites'] == 0
         assert paused['images'] == paused['gradients'] == paused['clips'] == 0
         assert bonus['images'] < 80 and bonus['gradients'] == 0
     browser.close()

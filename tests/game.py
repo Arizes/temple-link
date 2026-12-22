@@ -60,10 +60,29 @@ with sync_playwright() as p:
     a.click('#invite')
     a.wait_for_selector('output:visible')
     code=a.locator('output').text_content()
-    b.click('#online')
-    b.fill('#code',code)
+    a.evaluate("""() => {
+        window.realFrame=window.requestAnimationFrame
+        window.requestAnimationFrame=fn=>{window.suspendedFrame=fn;return 0}
+        Object.defineProperty(document,'hidden',{configurable:true,value:true})
+        document.dispatchEvent(new Event('visibilitychange'))
+    }""")
+    b.evaluate("code=>location.hash='room='+code",code)
+    b.wait_for_selector('#code:visible')
+    assert b.input_value('#code')==code
     b.click('#enter button')
     b.wait_for_function("document.querySelector('#mode').textContent.includes('Online')")
+    b.wait_for_selector('#remotePause:visible')
+    b.wait_for_timeout(16000)
+    assert 'Online' in b.locator('#mode').inner_text()
+    a.evaluate("""() => {
+        window.requestAnimationFrame=window.realFrame
+        if(window.suspendedFrame)requestAnimationFrame(window.suspendedFrame)
+        delete document.hidden
+        document.dispatchEvent(new Event('visibilitychange'))
+    }""")
+    a.click('#continue')
+    b.wait_for_selector('#remotePause:visible',state='hidden')
+    print('Private invite and hidden host survived the disconnect timeout')
     a.click('#levels');a.locator('#list button').first.click()
     b.wait_for_function("document.querySelector('#levels').innerText.includes('Forest')")
     print('Private room synced',errors)

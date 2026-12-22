@@ -91,7 +91,8 @@ function enterGame(){
   hide()
 }
 function toHome(){
-  stop();home=true;hide();clearKeys()
+  if(!pending)stop()
+  home=true;hide();clearKeys()
   document.body.classList.remove('solo')
   $('#spells').hidden=true
   $('#win').hidden=true;$('#remotePause').hidden=true;$('#toast').hidden=true
@@ -101,6 +102,7 @@ function toHome(){
   document.body.classList.add('home')
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
   $('#play').focus({preventScroll:true})
+  if(pending)notify('Still waiting for a partner. Open Online co-op to cancel.',4)
 }
 $('#homeBtn').onclick=$('#finish').onclick=toHome
 $('#play').onclick=()=>advance(0)
@@ -117,10 +119,12 @@ $('#map').onclick=()=>show('choose')
 function clearKeys(){physical.clear();held.fill(0);touch.fill(0);taps.fill(0);sendKeys()}
 function advance(n,solo=state.solo){
   if(role==='guest')return
-  if(solo&&pending)stop()
+  if(solo&&pending)stop('Starting Solo closed the waiting room.')
   state=solo?soloStart(n,chosenHero):fresh(n)
   document.body.classList.toggle('solo',!!solo)
-  clearKeys();enterGame();remoteTap=remoteKeys=0;shown='';tone(470)
+  if(modal.open||home)clearKeys()
+  else taps.fill(0)
+  enterGame();remoteTap=remoteKeys=0;shown='';tone(470)
 }
 function restart(){
   if(role==='guest')return notify('Fireboy controls level changes.')
@@ -263,15 +267,15 @@ window.addEventListener('keydown',keyboard)
 window.addEventListener('keyup',keyboard)
 window.addEventListener('blur',clearKeys)
 let heartbeat
-document.addEventListener('visibilitychange',()=>{
-  clearKeys()
+function updateHeartbeat(){
   clearInterval(heartbeat)
   last=performance.now()
   if(document.hidden&&!home&&!state.won&&role!=='guest'&&!pending&&!modal.open)pauseGame()
   if(document.hidden&&role!=='local'){
     heartbeat=setInterval(()=>role==='host'?sendState():sendKeys(),1000)
   }
-})
+}
+document.addEventListener('visibilitychange',()=>{clearKeys();updateHeartbeat()})
 window.addEventListener('pointerdown',unlock)
 for(const i of [0,1]){
   for(const [v,k] of [['←',1],['↑',2],['→',4],['↓',8]]){
@@ -333,7 +337,7 @@ function sendState(){
 }
 function syncPause(){
   if(role!=='host')return
-  state.paused=modal.open&&$('#lobby').hidden
+  state.paused=modal.open
   remoteTap=0
   sendState()
 }
@@ -385,6 +389,10 @@ function connect(kind,code=''){
       const closed=()=>{
         if(stale())return
         if(pending&&kind==='queue')retry()
+        else if(pending&&kind==='create'){
+          link=null;conn.close()
+          say('Join interrupted. Your partner can retry with the same code.')
+        }
         else fail('Partner disconnected. Local play is ready.')
       }
       conn.on('error',closed);conn.on('close',closed)
@@ -405,7 +413,7 @@ function connect(kind,code=''){
         if(pending){
           pending=false;role=host?'host':'guest'
           if(!host)conn.send(0)
-          clearKeys();enterGame()
+          clearKeys();enterGame();updateHeartbeat()
           notify(host?'Partner joined. You play Fireboy.':'Connected. You play Watergirl.')
           if(host && kind==='queue')p.disconnect()
         }
@@ -425,6 +433,7 @@ function connect(kind,code=''){
     p.on('disconnected',()=>{if(active()&&pending)fail('Connection lost. Try again or play locally.')})
     p.on('error',e=>{
       if(!active())return
+      if(!pending&&link?.open)return
       if(kind==='queue'&&pending&&host&&e.type==='unavailable-id'){
         peer=null;p.destroy();run(false)
       }else if(kind==='queue'&&pending&&e.type==='peer-unavailable')retry()
@@ -445,16 +454,16 @@ $('#enter').onsubmit=e=>{
 let frozenFrame=''
 function frame(now){
   const dt=limit((now-last)/1000,0,.1);elapsed+=dt;last=now
-  const paused=modal.open&&$('#lobby').hidden&&role!=='guest'
+  const paused=modal.open&&role!=='guest'
   const frozen=paused||role==='guest'&&state.paused||state.won
   if(!frozen)clock+=dt
   t=prefs.still?0:clock
+  if(toastUntil&&now>toastUntil){$('#toast').hidden=true;toastUntil=0}
   if(home){
     const key=prefs.still||modal.open?'home-'+[sheet.naturalWidth,titleArt.naturalWidth,stone.naturalWidth,prefs.still].join():''
     if(!key||key!==frozenFrame)renderHome()
     frozenFrame=key;elapsed=0;requestAnimationFrame(frame);return
   }
-  if(toastUntil&&now>toastUntil){$('#toast').hidden=true;toastUntil=0}
   if(role!=='local'&&now-lastPacket>15000)stop('Connection lost. Local play is ready.')
   // Round accumulated time to the nearest tick and carry the error across frames.
   const steps=Math.round(elapsed/step)
@@ -487,15 +496,23 @@ function frame(now){
   const remotePause=$('#remotePause'),hidePause=!(role==='guest'&&state.paused===true)
   if(remotePause.hidden!==hidePause)remotePause.hidden=hidePause
   refresh()
-  const key=frozen?[state.solo,state.hero,state.level,state.ticks,state.deaths,state.reset,state.won,prefs.hints,prefs.still,stone.naturalWidth,sheet.naturalWidth].join():''
+  const key=frozen?[state.solo,state.hero,state.level,state.ticks,state.deaths,state.reset,state.won,prefs.hints,prefs.still,stone.naturalWidth,sheet.naturalWidth,ruins.naturalWidth].join():''
   if(!key||key!==frozenFrame)drawLevel(visualState(now))
   frozenFrame=key
   requestAnimationFrame(frame)
 }
 stop()
-if(/^#room=[a-z0-9]{8}$/i.test(location.hash)){
-  $('#code').value=location.hash.slice(6).toUpperCase()
+function readInvite(){
+  if(!/^#room=[a-z0-9]{8}$/i.test(location.hash))return
+  const code=location.hash.slice(6).toUpperCase()
+  history.replaceState(null,'',location.pathname+location.search)
+  if((state.solo||pending||role!=='local')&&!confirm('Leave this session to open the new invite?'))return
+  if(state.solo)toHome()
+  if(pending||role!=='local')stop()
+  $('#code').value=code
   $('#status').textContent='Your private room code is ready. Select Join to connect.'
-  show('lobby');history.replaceState(null,'',location.pathname)
+  show('lobby')
 }
+window.addEventListener('hashchange',readInvite)
+readInvite()
 requestAnimationFrame(frame)

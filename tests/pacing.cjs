@@ -14,7 +14,7 @@ function harness(){
     drawLevel(){},requestAnimationFrame(){}
   }
   vm.runInNewContext(client.slice(client.indexOf('function acceptSnapshot'),client.indexOf('let state=fresh'))+
-    client.slice(client.indexOf('let frozenFrame='),client.indexOf('\nstop()\nif(')),env)
+    client.slice(client.indexOf('let frozenFrame='),client.indexOf('\nstop()\nfunction readInvite')),env)
   return env
 }
 test('fixed ticks stay on time at 59.94, 60, 75, 120 and 144 Hz including display jitter',()=>{

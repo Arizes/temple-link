@@ -39,3 +39,13 @@ Run `python tests/controls.py` for rendered jumps, rightward movement, restart, 
 The online tests use two browser contexts on the same machine and real signaling. They do not measure performance between distant networks or cover devices that block direct WebRTC connections.
 
 Run `python tests/render.py` for per-frame canvas calls, DOM writes and frame intervals in Chromium. The counts measure rendering work. Frame times depend on the machine and browser.
+
+## Environment and gameplay audit
+
+I compared the supplied 863 × 638 temple screenshot with the 1112 × 631 Glacier Crossing capture. The reference water sample at (156, 547) had a median RGB of (45, 122, 128). The old solo pool sample at (639, 151) measured (47, 193, 229). The new pool interior uses (44, 121, 129), with a dark outline, a moving surface and a stone lip. The reference brick rows repeat in pairs about 36 pixels high. Each room now uses that masonry, with variations in ivy, brackets, weathering and props. The solo rooms keep their wider layouts.
+
+The second co-op room averaged 201 image draws per frame in build 899b2fb and 20 after the environment rebuild. Paused gameplay dropped from 17 to zero. Both measurements used 90 frames after warm-up in headless Chromium. They describe drawing operations, not an equivalent change in frame rate.
+
+The eight cases in `tests/audit.cjs` failed before the fixes. They cover crate riders, the yellow lift seam, lever landings, closing gates, overlapping power inputs, cooldowns, explosions across floors and time spent respawning. Co-op times recorded before this update excluded the respawn delay. Existing personal bests have been kept.
+
+Run `python tests/navigation.py` for lobby pause, alerts and fullscreen bounds. The private-room test also suspends the host's frame callbacks before a guest joins and verifies that the connection survives beyond the normal disconnect timeout.

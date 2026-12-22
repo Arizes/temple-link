@@ -51,7 +51,7 @@ const soloIceTicks=900
 
 function soloHero(x,y,facing){
   return {x,y,vx:0,vy:0,facing,ground:true,walk:0,stride:0,air:0,rise:0,lean:0,turn:0,land:0,
-    grace:6,buffer:0,held:false,flight:false,cool:0,cast:0,power:0}
+    grace:6,buffer:0,held:false,flight:false,ready:[0,0,0,0],powerKeys:0,queued:0,until:0,cast:0,power:0}
 }
 function soloStart(index,hero=0){
   const l=soloLevels[index]
@@ -90,24 +90,37 @@ function soloHitTarget(s,j,kind){
 }
 function soloExplode(s,x,y,r,deadly){
   const l=soloLevels[s.level],p=s.players[0]
+  function reaches(a,b){
+    if(y===b)return true
+    return !l.ledges.some(([left,top,width])=>{
+      const start=(top-y)/(b-y),end=(top+22-y)/(b-y)
+      const near=Math.max(0,Math.min(start,end)),far=Math.min(1,Math.max(start,end))
+      if(near>=far)return false
+      const x1=x+near*(a-x),x2=x+far*(a-x)
+      return Math.max(x1,x2)>left&&Math.min(x1,x2)<left+width
+    })
+  }
   s.bursts.push({x,y,r,age:0});s.events.push('blast')
   ;(l.walls||[]).forEach(([a,b,w,h,kind],j)=>{
     const dx=x-Math.max(a,Math.min(a+w,x)),dy=y-Math.max(b,Math.min(b+h,y))
-    if(kind===3&&s.walls[j]&&Math.hypot(dx,dy)<r){s.walls[j]=0;s.events.push('break')}
+    if(kind===3&&s.walls[j]&&Math.hypot(dx,dy)<r&&reaches(x-dx,y-dy)){s.walls[j]=0;s.events.push('break')}
   })
-  ;(l.targets||[]).forEach(([a,b],j)=>{if(Math.hypot(a-x,b-y)<r+20)soloHitTarget(s,j,3)})
+  ;(l.targets||[]).forEach(([a,b],j)=>{if(Math.hypot(a-x,b-y)<r+20&&reaches(a,b))soloHitTarget(s,j,3)})
   ;(l.barrels||[]).forEach(([a,b],j)=>{
-    if(s.barrels[j]===-1&&Math.hypot(a-x,b-28-y)<r)s.barrels[j]=deadly?14:50
+    if(s.barrels[j]===-1&&Math.hypot(a-x,b-28-y)<r&&reaches(a,b-28))s.barrels[j]=deadly?14:50
   })
-  if(deadly&&Math.hypot(p.x-x,p.y-38-y)<95)soloDie(s)
+  if(deadly&&Math.hypot(p.x-x,p.y-38-y)<95&&reaches(p.x,p.y-38))soloDie(s)
 }
 function soloCast(s,p,keys){
   p.cast=Math.max(0,p.cast-1)
-  const power=[16,32,64,128].findIndex(bit=>keys&bit)
-  // Swapping between shots is instant; only the blast enforces its full recovery.
-  if(p.cool>0){p.cool--;if(power<0||power===p.power||p.power===3)return}
-  if(power<0)return
-  p.power=power;p.cast=12;p.cool=[15,3,8,42][power]
+  const held=keys&240,pressed=held&~p.powerKeys
+  p.powerKeys=held
+  if(pressed){p.queued=pressed;p.until=s.ticks+8}
+  const wanted=(s.ticks<=p.until&&p.queued)||(held&(16<<p.power))||held
+  if(!wanted)return
+  const power=[16,32,64,128].findLastIndex(bit=>wanted&bit)
+  if(s.ticks<p.ready[3]||s.ticks<p.ready[power])return
+  p.queued=0;p.power=power;p.cast=12;p.ready[power]=s.ticks+[16,4,9,43][power]
   if(power===3)return soloExplode(s,p.x,p.y-38,125,false)
   const [speed,lift]=[[660,0],[580,-90],[430,160]][power],low=keys&8
   s.shots.push({kind:power,x:p.x+p.facing*12,y:p.y-42,vx:p.facing*speed*(low?.7:1),vy:low?speed*.7:lift,life:100})
